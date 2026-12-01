@@ -1,0 +1,17 @@
+# dbt
+target/
+dbt_packages/
+logs/
+
+# Credentials and local config (never commit)
+profiles.yml
+.env
+*.json.key
+
+# Python
+.venv/
+__pycache__/
+
+# OS / editor
+.DS_Store
+.vscode/
