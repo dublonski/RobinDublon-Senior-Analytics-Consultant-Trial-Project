@@ -381,16 +381,16 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 
 ## Actual
 
-Times come from git commit and `dbt` log timestamps (UTC). They show when work was recorded, not every minute spent: the setup and my own BigQuery profiling happened before the Claude Code session and have no timestamps, so block 1 uses my own estimate.
+Times come from git commit and `dbt` log timestamps (UTC). They show when work was recorded, not every minute spent. Block 1 uses my own estimates: the setup happened on earlier days, and my own BigQuery profiling and the writing of the detailed Part 1 prompt have no timestamps.
 
 | Block | Planned | Recorded window | Approx. time | Sections in this file |
 |---|---|---|---|---|
-| 1. Setup & Data Profiling | 45m | Setup notes committed 2026-12-06, 23:33–23:37. Connection checks and data quality review on 2026-12-07, logged by 15:22 (`dbt debug` at 15:19). | ~2h (my estimate; includes time spent fixing the initial `.venv` setup) | Initial Setup Notes; Part 1 Steps 1–2 |
+| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 2026-12-06, 23:33–23:37. **Profiling and the initial prompt (2026-12-07):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | ~2h 50m–3h 50m (my estimate: ~1h 30m setup + ~1h 20m–2h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
 | 2. Core dbt Build & Tests | 1h 45m | 15:22–15:44: decisions logged 15:28, staging built 15:32, intermediate built 15:41, marts and tests built 15:44. | ~22m | Part 1 Steps 3–6 |
 | 3. Metrics-Layer AI Advisory | 1h 15m | 16:02–16:40: draft committed 16:04, approved and merged 16:40. | ~38m (includes my review) | Part 2 Steps 1–2 |
 | 4. Critical Review & Hardening | 40m | Interleaved with blocks 2 and 3: the pre-build SQL and test review (15:32–15:41), the reconciliation gate (15:44), the figure checks and fixes in the advisory (16:04), and the advisory review (16:04–16:40). | Within blocks 2–3 | Part 1 Steps 5–6; Part 2 Steps 1–2 |
-| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–16:55 (reflection) and the final repo check. | ~33m | Time Breakdown; Reflection |
-| **Total** | **5h** | ~2h setup and profiling, plus the Claude Code session 15:19–16:55 on 2026-12-07 | **~3h 36m** | |
+| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). | ~58m | Time Breakdown; Reflection |
+| **Total** | **5h** | Setup on earlier days; on 2026-12-07, about 13:00–14:00 to ~17:20 | **~4h 50m–5h 50m** | |
 
 ---
 
@@ -422,6 +422,10 @@ With more time, I would investigate the 422 stale `processing` orders with the c
 **Advisory document:**
 
 With more time, I would build a small working prototype of the evaluation set—running roughly 10 test questions against the real mart outputs—to test metric routing, clarification prompts and refusal behaviour empirically rather than relying solely on a written evaluation framework.
+
+## Trade-offs
+
+**Setup overran:** Setup and profiling took about 2h 50m–3h 50m against the 45 minutes planned. Around 1h 30m went on environment setup on earlier days (the initial `.venv` needed several attempts, plus setting up Claude Code and the BigQuery connection). The rest went on profiling the tables myself and writing the detailed Part 1 prompt, which took the longest of any single step. This brought the total close to, and possibly over, the 5-hour cap. To keep the later blocks short, I cut scope: `raw_events` was left out; the marts were kept to two fact tables and three reports, with no separate `dim_customers` or `dim_products`; review was done inside the build and advisory steps rather than as its own block; and the evaluation set stayed a written framework rather than a working prototype. The detailed prompt meant the modelling rules were settled once, up front, and the dbt build itself then took about 22 minutes.
 
 ## One Thing That Surprised Me
 How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 8 October 2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
