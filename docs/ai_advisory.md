@@ -2,7 +2,8 @@
 
 **For:** Head of Data (with a closing note for the Head of Commercial)
 **Based on:** the Part 1 dbt build on `rittmananalyticstrialproject` (BigQuery, EU)
-**Status:** Draft for review
+**Author:** Robin Dublon
+**Date:** 2026-12-07
 
 ## Summary
 

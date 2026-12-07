@@ -351,6 +351,20 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 - Shared the full text of `docs/ai_advisory.md` for review: 1,192 words including the header block, about 1,150 in the body, so within 800–1,200.
 - Moved the reflection sections to the end of this file so they cover both parts. They are left blank to be completed by me.
 
+**Approval:** I approved `docs/ai_advisory.md` with two small edits.
+
+**Full prompt:**
+
+> Approved with two small edits: remove "Status: Draft for review" from `docs/ai_advisory.md` (and add my name Robin Dublon and date 2026-12-07), log that approval under Part 2 Step 2 in `Submission.md`, and merge `part-2-advisory` into `main`.
+>
+> After merging, show me `git status` and `git log -n 3 --oneline` on `main`.
+
+**Edits made:**
+1. Removed the line "**Status:** Draft for review" from the header.
+2. Added "**Author:** Robin Dublon" and "**Date:** 2026-12-07" to the header.
+
+**Merge:** `part-2-advisory` was merged into `main` through a pull request, and `git status` and `git log -n 3 --oneline` were checked on `main` afterwards.
+
 ---
 
 # Reflection (Parts 1 and 2)
