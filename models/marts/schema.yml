@@ -1,0 +1,216 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      One row per order (6,000). The starting point for order-level analysis. Every order is
+      included whatever its status: filter on `is_recognised = true` for recognised revenue and
+      order volume (completed and shipped orders only). Revenue, cost and margin are summed from
+      the order's items; 252 items worth £53,365.82 reference orders that don't exist and are
+      excluded from every model.
+    columns:
+      - name: order_id
+        description: Unique order identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: Customer ID as recorded on the order. NULL for 154 orders (guest or unidentified buyers).
+      - name: canonical_customer_id
+        description: >
+          The customer after merging duplicate records. Several customer_ids can share one email
+          (19 emails cover 39 records); they are merged to the earliest-created record. Use this,
+          not customer_id, to count customers. NULL when customer_id is NULL.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_trial_ecommerce__customers')
+                field: customer_id
+              config:
+                where: "canonical_customer_id is not null"
+      - name: order_status
+        description: Raw order status, trimmed and lowercased. NULL for 113 orders with no status.
+      - name: order_status_group
+        description: >
+          recognised (completed or shipped), cancelled, refunded, or unconfirmed (processing or
+          no status). Only recognised orders count towards revenue and order volume.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['recognised', 'cancelled', 'refunded', 'unconfirmed']
+      - name: is_recognised
+        description: True for completed or shipped orders, the only orders counted as revenue.
+        data_tests:
+          - not_null
+      - name: customer_order_type
+        description: >
+          new = the customer's first recognised order; repeat = a recognised order from a customer
+          with an earlier recognised order; unknown = a recognised order with no customer;
+          not_recognised = a cancelled, refunded or unconfirmed order. History starts on
+          2025-10-08, so customers who bought before then show as 'new' on their first order in the data.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['new', 'repeat', 'unknown', 'not_recognised']
+      - name: order_number
+        description: The order's position among the customer's recognised orders (1 = first). NULL for orders that aren't recognised or have no customer.
+      - name: order_channel
+        description: Marketing channel of this order (not the customer's acquisition channel). 'unknown' if missing.
+        data_tests:
+          - not_null
+      - name: order_region
+        description: UK region of this order (can differ from the customer's home region). 'unknown' if missing.
+        data_tests:
+          - not_null
+      - name: order_date
+        description: Date the order was placed (UTC).
+        data_tests:
+          - not_null
+      - name: order_week
+        description: Monday of the ISO week containing order_date.
+      - name: order_month
+        description: First day of the month containing order_date.
+      - name: item_revenue
+        description: Sum of the price actually paid (quantity x unit_price) for the order's items, in GBP.
+        data_tests:
+          - not_null
+      - name: item_cost
+        description: Sum of quantity x current product cost. Historical cost changes are not available.
+      - name: item_margin
+        description: item_revenue minus item_cost (product margin only; no shipping, discounts or returns data).
+
+  - name: fct_order_items
+    description: >
+      One row per order item that has a matching order (12,630). Carries product category and cost,
+      and the order's status, channel and region, so item-level margin can be summed by any of them
+      without double counting.
+    columns:
+      - name: order_item_id
+        description: Unique order item identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: The order this item belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: product_id
+        description: The product sold.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trial_ecommerce__products')
+                field: product_id
+      - name: product_category
+        description: Product category; 'Uncategorised' for 7 products with no category.
+        data_tests:
+          - not_null
+      - name: is_product_active
+        description: Whether the product is currently active. Inactive products are kept so historical sales stay accurate.
+      - name: unit_price
+        description: Price actually paid per unit. Ranges from 0.85x to 1.15x the product's list price.
+      - name: list_price
+        description: The product's current list price, for reference only.
+      - name: item_revenue
+        description: quantity x unit_price, in GBP.
+        data_tests:
+          - not_null
+      - name: item_cost
+        description: quantity x current product cost.
+        data_tests:
+          - not_null
+      - name: item_margin
+        description: item_revenue minus item_cost. Can be negative (3 items were sold below cost).
+
+  - name: rpt_revenue_trend_weekly
+    description: >
+      Answers Q1: recognised (completed or shipped) revenue and order volume per week, by order
+      channel and region, for the 90 days ending 2026-04-07 (the latest order date). Change the
+      window with the vars analysis_end_date and analysis_window_days. Weeks start on Monday; the
+      first and last weeks are partial, and days_in_window shows how many of their days fall inside
+      the window. Combinations with no orders in a week have no row, so read a missing row as zero.
+    columns:
+      - name: week_start_date
+        description: Monday of the ISO week.
+        data_tests:
+          - not_null
+      - name: order_channel
+        description: Marketing channel of the order.
+        data_tests:
+          - not_null
+      - name: order_region
+        description: UK region of the order.
+        data_tests:
+          - not_null
+      - name: recognised_orders
+        description: Number of completed or shipped orders.
+      - name: recognised_revenue
+        description: Revenue from completed or shipped orders, in GBP.
+      - name: average_order_value
+        description: recognised_revenue / recognised_orders.
+      - name: days_in_window
+        description: Days of this week that fall inside the analysis window (7 for a full week).
+
+  - name: rpt_category_margin
+    description: >
+      Answers Q2: revenue, product cost and margin by product category for recognised (completed or
+      shipped) items across the full history (8 Oct 2025 to 7 Apr 2026). margin_rank 1 = the most
+      margin in £. Margin = price paid minus current product cost; shipping, discounts, returns and
+      cost history are not available.
+    columns:
+      - name: product_category
+        description: Product category; 'Uncategorised' = products with no category in the source.
+        data_tests:
+          - unique
+          - not_null
+      - name: revenue
+        description: Price actually paid, in GBP.
+      - name: cost
+        description: quantity x current product cost, in GBP.
+      - name: margin
+        description: revenue minus cost, in GBP.
+      - name: margin_pct
+        description: margin / revenue.
+      - name: share_of_total_margin
+        description: This category's share of total margin across all categories.
+      - name: margin_rank
+        description: 1 = the category with the most margin in £.
+
+  - name: rpt_repeat_revenue_monthly
+    description: >
+      Answers Q3: monthly revenue split by new and repeat customers. repeat_share_of_recognised_revenue
+      is the headline figure: repeat revenue / all recognised revenue (including orders with no
+      customer). repeat_share_of_identified_revenue leaves out orders with no customer. October 2025
+      and April 2026 are partial months, and October 2025 is the first month of data, so nearly all
+      of its revenue shows as 'new'.
+    columns:
+      - name: order_month
+        description: First day of the calendar month.
+        data_tests:
+          - unique
+          - not_null
+      - name: new_revenue
+        description: Revenue from customers' first recognised orders.
+      - name: repeat_revenue
+        description: Revenue from customers with an earlier recognised order.
+      - name: unknown_customer_revenue
+        description: Recognised revenue from orders with no customer_id.
+      - name: recognised_revenue
+        description: new + repeat + unknown customer revenue (completed and shipped orders).
+      - name: not_recognised_order_value
+        description: Value of cancelled, refunded and unconfirmed orders. For context only; NOT included in recognised_revenue.
+      - name: repeat_share_of_recognised_revenue
+        description: repeat_revenue / recognised_revenue. The headline repeat-revenue measure.
+      - name: repeat_share_of_identified_revenue
+        description: repeat_revenue / (new_revenue + repeat_revenue), leaving out orders with no customer.
+      - name: is_partial_month
+        description: True for the first and last months of data, which have only some of their days.
+      - name: is_first_month_of_history
+        description: True for the first month, where repeat revenue is understated because earlier purchases aren't in the data.

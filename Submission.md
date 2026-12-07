@@ -103,3 +103,80 @@ WARN 252 relationships_stg_trial_ecommerce__order_items_order_id__order_id__ref_
 [WARNING]: Got 252 results, configured to warn if != 0
 ```
 Another, harmless, warning lists `intermediate` and `marts` as unused config paths. It goes away once those layers have models.
+
+## Step 6: Intermediate Layer and Reconciliation (2026-12-07)
+
+**Prompt (summary):** Before building, show the status tests and how NULL `status` is handled, plus the intermediate SQL (how join fan-out is prevented, how the items with no matching order are excluded, and how revenue, cost, margin and `order_number` are calculated). Then build and reconcile.
+
+**Handling NULL `status`:** `order_status` stays NULL. dbt's `accepted_values` doesn't flag NULLs, so only an unexpected non-NULL value fails. `order_status_group` maps NULL to `unconfirmed`, and `is_recognised` is coalesced to `false`. Any new status value would get a NULL `order_status_group` and fail its `not_null` test.
+
+**Models:**
+- `int_customers__canonical`: one row per raw `customer_id`, mapped with `first_value()` over the normalised email (earliest `created_at`, then lowest `customer_id`). 2,020 rows map to 2,000 canonical customers; 10 canonical customers have orders under more than one raw ID.
+- `int_orders__enriched`: items are summed to order level *before* joining to orders, so the join can't fan out. The products and customer-map joins are many-to-one onto keys tested as unique. An inner join to orders drops the items with no matching order. `order_number` is a `row_number()` over the canonical customer's recognised orders only.
+
+**`dbt build --select intermediate`:** `PASS=10 WARN=0 ERROR=0`.
+
+**Reconciliation (BigQuery):**
+
+| Check | Value |
+|---|---|
+| Orders in `int_orders__enriched` / distinct `order_id` | 6,000 / 6,000 |
+| Raw item revenue | £2,497,364.46 |
+| Revenue of items with no matching order | £53,365.82 |
+| Expected (raw minus those items) | £2,443,998.64 |
+| `int_orders__enriched` item revenue | **£2,443,998.64 (difference £0.00)** |
+| Items: raw / no matching order / counted | 12,882 / 252 / 12,630 |
+| Recognised orders / revenue | 4,715 / £1,927,970.92 |
+| `customer_order_type` | new 1,579 · repeat 3,014 · unknown 122 · not_recognised 1,285 |
+
+## Step 7: Marts, Reports and Tests (2026-12-07)
+
+**Prompt (summary):** Build `fct_orders`, `fct_order_items` and one report per question (`rpt_revenue_trend_weekly`, `rpt_category_margin`, `rpt_repeat_revenue_monthly`); write descriptions for a business reader in `schema.yml`; add `unique`, `not_null` and `relationships` tests plus singular tests in `tests/`; run `dbt build` and log catches, edge cases and trade-offs.
+
+**Models (`models/marts/`, built as tables):**
+- `fct_orders`: one row per order (6,000), every status included and flagged with `is_recognised`.
+- `fct_order_items`: one row per item that has a matching order (12,630), joined many-to-one to products and orders, with item-level revenue, cost and margin.
+- `rpt_revenue_trend_weekly` (Q1): week × order channel × order region, recognised orders only, for the 90 days ending `var('analysis_end_date')`. Has a `days_in_window` column for partial weeks.
+- `rpt_category_margin` (Q2): one row per category, recognised items, full history; includes `margin_pct`, share of total margin and a rank.
+- `rpt_repeat_revenue_monthly` (Q3): one row per month, revenue split into new, repeat, unknown and not_recognised. Shows two repeat shares (with and without unknown customers in the denominator) and flags partial and first months.
+
+**Singular tests (`tests/`):**
+- `assert_order_item_total_price_equals_quantity_x_unit_price`: checks that revenue = quantity × unit price.
+- `assert_weekly_trend_reconciles_to_fct_orders`: the Q1 report's orders and revenue in the window equal `fct_orders`.
+- `assert_category_margin_reconciles_to_fct_orders`: the Q2 report's revenue and margin equal recognised `fct_orders` (catches double counting at item level).
+- `assert_repeat_revenue_monthly_reconciles_to_fct_orders`: the Q3 report's recognised revenue and all-order counts equal `fct_orders`.
+- `assert_rpt_revenue_trend_weekly_grain_is_unique`: one row per week × channel × region.
+- `assert_customer_has_single_first_order`: each customer has exactly one `new` order, and `order_number` runs 1..n with no gaps.
+
+**`dbt build` (full project):** `PASS=78 WARN=1 ERROR=0 SKIP=0 TOTAL=79` (11 models, 68 tests). The only warning is the intended flag on the 252 items with no matching order.
+
+### Headline results
+
+**Q1: last 90 days (2026-01-08 to 2026-04-07).** 2,354 recognised orders, £1,001,328 revenue. Full weeks run at about 160–204 orders and £67k–£88k. By channel: organic search £272k, paid search £201k, email £196k, social £159k, direct £96k, referral £45k, affiliate £33k. By region: London £288k, ahead of the South East at £177k; Wales is smallest at £32k.
+
+**Q2: category margin (recognised items, full history).**
+
+| Category | Revenue | Margin | Margin % | Share of margin |
+|---|---|---|---|---|
+| Beauty | £334,009 | £222,681 | 66.7% | 24.3% |
+| Accessories | £284,479 | £176,270 | 62.0% | 19.3% |
+| Footwear | £287,326 | £126,585 | 44.1% | 13.8% |
+| Sports | £291,422 | £122,914 | 42.2% | 13.4% |
+| Clothing | £218,879 | £107,862 | 49.3% | 11.8% |
+| Homeware | £210,689 | £84,900 | 40.3% | 9.3% |
+| Electronics | £249,853 | £49,147 | **19.7%** | 5.4% |
+| Uncategorised | £51,316 | £24,402 | 47.6% | 2.7% |
+
+Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-table on revenue but under 20% margin.
+
+**Q3: repeat share of recognised revenue by month.** Oct 15.6%*, Nov 46.5%, Dec 62.1%, Jan 74.9%, Feb 78.0%, Mar 85.4%, Apr 89.4%* (*partial month).
+
+### Catches, edge cases and trade-offs
+1. **The rising repeat share is largely caused by where the data starts.** History begins on 2025-10-08, so anyone who bought before then shows as "new" on their first order in the data. The early months therefore understate repeat revenue, and the share is bound to climb as the history builds up. The trend shouldn't be read as better retention without data from before October. The months from January onwards (75–85%) are the more reliable range. The model flags `is_first_month_of_history`.
+2. **The Q1 breakdown is too thin at week × channel × region.** The report has 606 rows with a median of 3 orders each, and 258 rows have 2 orders or fewer. The grain was kept so it can be sliced flexibly, but trends should be read by channel *or* by region, or at a monthly grain for channel × region. Combinations with no orders in a week have no row rather than a zero; filling in zeros was left out to save time.
+3. **Partial weeks:** the window starts on a Thursday (2026-01-08) and ends on a Tuesday (2026-04-07), so the first week has 4 days in the window and the last has 2. Use `days_in_window` before comparing week totals.
+4. **A quarter of order value isn't recognised.** Cancelled, refunded and unconfirmed orders total about £516k against £1.93m recognised. In particular, 422 `processing` orders are more than 14 days old, which suggests their status was never updated. If they are really fulfilled, recognised revenue is understated. This is worth raising with the client.
+5. **Margin is product margin only:** price paid minus *current* product cost. Shipping, discounts, returns and cost history aren't in the source. 3 recognised items were sold below cost (−£7.64 in total), and are kept.
+6. **Channel and region come from the order.** They differ from the customer's home region on 4,861 orders, so these figures don't match a customer-based view.
+7. **Repeat share has two denominators.** The headline divides by all recognised revenue, including orders with no customer (about 2–3% of revenue a month). `repeat_share_of_identified_revenue` leaves those out.
+8. **Q2 covers the full history**, not the 90-day window, so that small categories have more data behind them. A date filter can be added if the business wants the two windows aligned.
