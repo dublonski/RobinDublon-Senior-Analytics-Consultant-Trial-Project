@@ -1,19 +1,17 @@
-Summary of Completed Setup Steps
-Located the project repository: Confirmed the cloned trial project directory sits at ~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project on your penguin Linux environment.
+## Initial Setup Notes
 
-Created ~/.dbt/profiles.yml: Created the hidden .dbt folder in your home directory (~/.dbt) and configured profiles.yml with the trial_project profile targeting BigQuery (method: oauth, project: rittmananalyticstrialproject, dataset: trial_dev, location: EU, threads: 4, timeout_seconds: 300).
+Setup done before working with Claude Code:
 
-Authenticated with Google Cloud: Ran gcloud auth application-default login to save Application Default Credentials locally at ~/.config/gcloud/application_default_credentials.json.
-
-Installed python3.13-venv and set up a virtual environment: Installed the missing python3.13-venv package via apt (sudo apt update && sudo apt install -y python3.13-venv), removed the incomplete .venv directory, created a fresh .venv inside the project folder, and activated it.
-
-Installed dbt-bigquery: Upgraded pip inside .venv and installed dbt-bigquery along with its dependencies.
-
-Created dbt_project.yml and set the environment variable: Created dbt_project.yml in the project root configured for trial_project, exported DBT_BIGQUERY_PROJECT=rittmananalyticstrialproject in your shell session, and verified connectivity with dbt debug (Connection test: [OK connection ok]) and dbt compile.
+- **Located the project repository:** Confirmed the cloned trial project directory sits at ~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project on your penguin Linux environment.
+- **Created ~/.dbt/profiles.yml:** Created the hidden .dbt folder in your home directory (~/.dbt) and configured profiles.yml with the trial_project profile targeting BigQuery (method: oauth, project: rittmananalyticstrialproject, dataset: trial_dev, location: EU, threads: 4, timeout_seconds: 300).
+- **Authenticated with Google Cloud:** Ran gcloud auth application-default login to save Application Default Credentials locally at ~/.config/gcloud/application_default_credentials.json.
+- **Installed python3.13-venv and set up a virtual environment:** Installed the missing python3.13-venv package via apt (sudo apt update && sudo apt install -y python3.13-venv), removed the incomplete .venv directory, created a fresh .venv inside the project folder, and activated it.
+- **Installed dbt-bigquery:** Upgraded pip inside .venv and installed dbt-bigquery along with its dependencies.
+- **Created dbt_project.yml and set the environment variable:** Created dbt_project.yml in the project root configured for trial_project, exported DBT_BIGQUERY_PROJECT=rittmananalyticstrialproject in your shell session, and verified connectivity with dbt debug (Connection test: [OK connection ok]) and dbt compile.
 
 ---
 
-## Step 2: Connection Checks with Claude Code (2026-12-07)
+## Step 1: Connection Checks with Claude Code (2026-12-07)
 
 **Prompt:** "Can you test your ability to connect to the Google cloud project RittmanAnalyticsTrialProject and interact with the trial_ecommerce data before we get started?"
 
@@ -42,7 +40,7 @@ Created dbt_project.yml and set the environment variable: Created dbt_project.ym
 - Ran `dbt compile`. It found nothing to compile because no models exist yet.
 - Committed `dbt_project.yml` (it was untracked before).
 
-## Step 3: Data Quality Review Before Modelling (2026-12-07)
+## Step 2: Data Quality Review Before Modelling (2026-12-07)
 
 **Prompt (summary):** Part 1 of the trial: three business questions for the Head of Commercial (1. revenue and order trend over the last 90 days by channel and region, 2. product category margin, 3. share of revenue from repeat customers each month), plus my own profiling results (row counts, schemas, distinct values). The prompt asked Claude to find data quality risks, grain mismatches, nulls and blanks, orphan or null customer IDs, unclear order statuses, and edge cases for margin and repeat revenue, then ask clarifying questions before proposing any models.
 
@@ -133,7 +131,7 @@ Created dbt_project.yml and set the environment variable: Created dbt_project.ym
 
 Claude's clarifying questions and my answers are recorded in the next step.
 
-## Step 4: Modelling Decisions (2026-12-07)
+## Step 3: Modelling Decisions (2026-12-07)
 
 **Prompt (summary):** I answered Claude's clarifying questions and asked for the decisions to be logged here, then for the staging, intermediate and mart models to be proposed one step at a time.
 
@@ -168,7 +166,7 @@ Claude's clarifying questions and my answers are recorded in the next step.
 ### Known gap: order items with no matching order
 252 order items (on 252 distinct `order_id`s), worth **£53,365.82**, reference orders that don't exist in `raw_orders`. That is about **2.1%** of the £2,497,364.46 total item revenue. These items have no date, channel, region, customer or status, so they are left out of every mart. A `relationships` test on `stg_trial_ecommerce__order_items.order_id` (severity: warn) flags them on every `dbt build`.
 
-## Step 5: Staging Layer (2026-12-07)
+## Step 4: Staging Layer (2026-12-07)
 
 **Prompt (summary):** Write the staging layer, the sources and models YAML, and the `dbt_project.yml` updates as proposed, then run `dbt build` on staging. Keep `raw_events` out of scope.
 
@@ -197,7 +195,7 @@ WARN 252 relationships_stg_trial_ecommerce__order_items_order_id__order_id__ref_
 ```
 Another, harmless, warning lists `intermediate` and `marts` as unused config paths. It goes away once those layers have models.
 
-## Step 6: Intermediate Layer and Reconciliation (2026-12-07)
+## Step 5: Intermediate Layer and Reconciliation (2026-12-07)
 
 **Prompt (summary):** Before building, show the status tests and how NULL `status` is handled, plus the intermediate SQL (how join fan-out is prevented, how the items with no matching order are excluded, and how revenue, cost, margin and `order_number` are calculated). Then build and reconcile.
 
@@ -207,7 +205,7 @@ Another, harmless, warning lists `intermediate` and `marts` as unused config pat
 > 1. The `order_status` and `order_status_group` test definitions in `models/staging/trial_ecommerce/_trial_ecommerce__models.yml` and how `NULL` raw `status` is handled.
 > 2. The SQL for `int_customers__canonical` and `int_orders__enriched`, highlighting how you prevent join fan-out, exclude the 252 orphaned items, and compute item revenue, cost, margin, and repeat-order sequence (`order_number`).
 
-The build and reconciliation in this step were requested in the first paragraph of the Step 7 prompt.
+The build and reconciliation in this step were requested in the first paragraph of the Step 6 prompt.
 
 **Handling NULL `status`:** `order_status` stays NULL. dbt's `accepted_values` doesn't flag NULLs, so only an unexpected non-NULL value fails. `order_status_group` maps NULL to `unconfirmed`, and `is_recognised` is coalesced to `false`. Any new status value would get a NULL `order_status_group` and fail its `not_null` test.
 
@@ -230,7 +228,7 @@ The build and reconciliation in this step were requested in the first paragraph 
 | Recognised orders / revenue | 4,715 / £1,927,970.92 |
 | `customer_order_type` | new 1,579 · repeat 3,014 · unknown 122 · not_recognised 1,285 |
 
-## Step 7: Marts, Reports and Tests (2026-12-07)
+## Step 6: Marts, Reports and Tests (2026-12-07)
 
 **Prompt (summary):** Build `fct_orders`, `fct_order_items` and one report per question (`rpt_revenue_trend_weekly`, `rpt_category_margin`, `rpt_repeat_revenue_monthly`); write descriptions for a business reader in `schema.yml`; add `unique`, `not_null` and `relationships` tests plus singular tests in `tests/`; run `dbt build` and log catches, edge cases and trade-offs.
 
