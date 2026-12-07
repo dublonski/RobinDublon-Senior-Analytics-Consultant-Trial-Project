@@ -80,3 +80,26 @@ Claude's clarifying questions and my answers are recorded in the next step.
 
 ### Known gap: order items with no matching order
 252 order items (on 252 distinct `order_id`s), worth **£53,365.82**, reference orders that don't exist in `raw_orders`. That is about **2.1%** of the £2,497,364.46 total item revenue. These items have no date, channel, region, customer or status, so they are left out of every mart. A `relationships` test on `stg_trial_ecommerce__order_items.order_id` (severity: warn) flags them on every `dbt build`.
+
+## Step 5: Staging Layer (2026-12-07)
+
+**Prompt (summary):** Write the staging layer, the sources and models YAML, and the `dbt_project.yml` updates as proposed, then run `dbt build` on staging. Keep `raw_events` out of scope.
+
+**Scope choice: `raw_events` is excluded.** None of the three Part 1 questions (revenue trend, category margin, repeat revenue) needs the event data, so `raw_events` is neither declared as a source nor modelled. This keeps within the 2.5-hour budget. It could come back later (Part 2, or a cross-check of `purchase` events against orders), noting that 1,443 `purchase` events have a NULL `customer_id`.
+
+**Files added (`models/staging/trial_ecommerce/`):**
+- `_trial_ecommerce__sources.yml`: 4 raw tables; the project is set from the `DBT_BIGQUERY_PROJECT` environment variable.
+- `stg_trial_ecommerce__orders.sql`: trims and lowercases status; adds `order_status_group` (recognised = completed or shipped; cancelled; refunded; unconfirmed = processing or NULL) and an `is_recognised` flag; NULL or blank `channel` and `region` become `unknown`; adds `order_date` and `order_week` (ISO week, starting Monday).
+- `stg_trial_ecommerce__order_items.sql`: explicit types. Items with no matching order are kept so the test can flag them.
+- `stg_trial_ecommerce__products.sql`: NULL or blank `category` becomes `Uncategorised`; inactive products are kept.
+- `stg_trial_ecommerce__customers.sql`: adds `email_normalised = LOWER(TRIM(email))`; NULL or blank `acquisition_channel` becomes `unknown`. Duplicates are kept here and merged in the intermediate layer.
+- `_trial_ecommerce__models.yml`: 26 tests (`unique` and `not_null` on keys, `accepted_values` on status and status group, `relationships` checks, and `not_null` on the columns given defaults).
+
+**`dbt_project.yml`:** added `intermediate: +materialized: view` and the vars `analysis_end_date: '2026-04-07'` and `analysis_window_days: 90`.
+
+**`dbt build --select staging` result:** `PASS=29 WARN=1 ERROR=0 SKIP=0`, 4 views built in `trial_dev`. The one warning is the expected flag on the order items with no matching order:
+```
+WARN 252 relationships_stg_trial_ecommerce__order_items_order_id__order_id__ref_stg_trial_ecommerce__orders_
+[WARNING]: Got 252 results, configured to warn if != 0
+```
+Another, harmless, warning lists `intermediate` and `marts` as unused config paths. It goes away once those layers have models.

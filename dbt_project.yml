@@ -19,5 +19,12 @@ models:
   trial_project:
     staging:
       +materialized: view
+    intermediate:
+      +materialized: view
     marts:
       +materialized: table
+
+vars:
+  # End of the Q1 trend window. Set to the latest order date in the data; override with --vars.
+  analysis_end_date: '2026-04-07'
+  analysis_window_days: 90

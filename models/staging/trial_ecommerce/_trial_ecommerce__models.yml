@@ -1,0 +1,103 @@
+version: 2
+
+models:
+  - name: stg_trial_ecommerce__orders
+    description: One row per order. Status is grouped into recognised, cancelled, refunded or unconfirmed; NULL or blank channel and region become 'unknown'.
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: NULL for 154 orders; labelled 'unknown' downstream.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_trial_ecommerce__customers')
+                field: customer_id
+              config:
+                where: "customer_id is not null"
+      - name: order_status_group
+        description: "recognised = completed or shipped; unconfirmed = processing or NULL status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['recognised', 'cancelled', 'refunded', 'unconfirmed']
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['completed', 'shipped', 'cancelled', 'refunded', 'processing']
+      - name: is_recognised
+        data_tests:
+          - not_null
+      - name: order_channel
+        data_tests:
+          - not_null
+      - name: order_region
+        data_tests:
+          - not_null
+      - name: order_created_at
+        data_tests:
+          - not_null
+
+  - name: stg_trial_ecommerce__order_items
+    description: One row per order line. Items whose order_id is not in raw_orders are kept here so they can be flagged.
+    columns:
+      - name: order_item_id
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: 252 items reference an order_id that is not in raw_orders (about £53k, 2.1% of item revenue). The warn-level test below flags them.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trial_ecommerce__orders')
+                field: order_id
+              config:
+                severity: warn
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trial_ecommerce__products')
+                field: product_id
+      - name: quantity
+        data_tests:
+          - not_null
+      - name: total_price
+        data_tests:
+          - not_null
+
+  - name: stg_trial_ecommerce__products
+    description: One row per product. NULL or blank category becomes 'Uncategorised'; inactive products are kept for historical sales.
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+      - name: product_category
+        data_tests:
+          - not_null
+      - name: unit_cost
+        description: The product's current cost only; there is no cost history.
+        data_tests:
+          - not_null
+
+  - name: stg_trial_ecommerce__customers
+    description: One row per raw customer record. Duplicate customers are kept here (19 emails cover 39 records) and merged in the intermediate layer.
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: email_normalised
+        data_tests:
+          - not_null
+      - name: acquisition_channel
+        data_tests:
+          - not_null
