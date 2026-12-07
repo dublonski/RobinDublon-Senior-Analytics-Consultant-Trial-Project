@@ -319,7 +319,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 **Actions:**
 - Opened [PR #1](https://github.com/dublonski/RobinDublon-Senior-Analytics-Consultant-Trial-Project/pull/1) from `add-dbt-project-config` and merged it into `main` (merge commit `419bedf`). `git status` on `main` showed `nothing to commit, working tree clean`.
 - Created the branch `part-2-advisory` for Part 2.
-- Drafted `docs/ai_advisory.md` (about 1,150 words in the body, 1,192 including the header block).
+- Drafted `docs/ai_advisory.md` (about 1,160 words in the body, 1,196 including the header block).
 
 **Content of the advisory:**
 - **Architecture:** recommends a governed semantic layer (dbt MetricFlow or equivalent) built on the Part 1 marts, with the LLM producing *structured metric requests* rather than free-form SQL. RAG over dbt docs is used only to explain definitions. **Fine-tuning is ruled out**: the definitions can't be audited, retraining is needed whenever a definition changes, and answers can't be traced to a source.
@@ -346,7 +346,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 > 3. After I approve, merge `part-2-advisory` into `main` and verify `git status` and `git log -n 3 --oneline` on `main`.
 
 **Actions:**
-- Shared the full text of `docs/ai_advisory.md` for review: 1,192 words including the header block, about 1,150 in the body, so within 800–1,200.
+- Shared the full text of `docs/ai_advisory.md` for review: 1,196 words including the header block, about 1,160 in the body, so within 800–1,200.
 - Moved the reflection sections to the end of this file so they cover both parts. They were left blank to be completed by me afterwards.
 
 **Approval:** I approved `docs/ai_advisory.md` with two small edits.
