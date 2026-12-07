@@ -429,3 +429,24 @@ With more time, I would build a small working prototype of the evaluation set—
 
 ## One Thing That Surprised Me
 How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 8 October 2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
+
+## What Claude AI had access to
+| Access | How | What Claude AI used it for | What it would have allowed |
+|---|---|---|---|
+| Google Cloud / BigQuery | Your personal gcloud login. On the trial project you hold roles/owner | Reading the raw tables, profiling queries, creating 11 views and tables in trial_dev | Anything on the project: reading every dataset, deleting tables, changing IAM, running up costs. Login also sees 4 projects, not just this one. |
+| dbt | ~/.dbt/profiles.yml with OAuth through your login | dbt build into trial_dev |  The same Owner rights. maximum_bytes_billed is unset, so no query has a cost limit |
+| The repository is PUBLIC | - | Submission.md and the advisory hold aggregate figures (revenue by region, channel and category; margins), the project ID and my name | Anyone can read them |
+| Local Machine | A shell with network access, running in auto mode, so commands ran without you approving each | epo files, .venv, reading profiles.yml | Your home directory, including the Google credentials file at ~/.config/gcloud/application_default_credentials.json
+| Personal data in the data itself | raw_customers.email, first_name, last_name  | Counting duplicate emails and checking names matched. Only counts came back, never the actual names or emails. | Any query that selected those columns would have sent real personal data to Anthropic as the model provider. |
+| What reached Anthropic | Everything in the context | Schemas, aggregate results, 5 sample order_ids, file contents, inputted prompts | - |
+| Connected tools that weren't used | Google Drive, Docs, Sheets and Slides, Claude artifacts and Docs | Not used | Reading and writing your Google files |
+| Claude Code memory | ~/.claude/.../memory/ | Two notes about your preferences, with no data | These persist into future sessions. |
+
+## What might be done differently with real data
+1. **Service Account** Would have created an account with limited access to the raw data, another for the dev_dataset.
+2. **Personal Data In Staging** Would have has emails, and dropped any names in stg_customers.
+3. **Aggregate the data** Make it so the AI agent can't see row level data.
+4. **Private Repo** Make it so the repository is not a public one.
+5. **Merges to Repo** Would not let the AI agent merge with my github repo automatically, and no writing without second line review first potentially.
+6. **Remove connected tools that are not needed** Since this is my repository, my claude, it wouldn't need the extra tools and risk.
+
