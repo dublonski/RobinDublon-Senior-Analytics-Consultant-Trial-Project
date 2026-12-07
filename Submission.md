@@ -293,7 +293,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 4. **A quarter of order value isn't recognised.** Cancelled, refunded and unconfirmed orders total about £516k against £1.93m recognised. In particular, 422 `processing` orders are more than 14 days old, which suggests their status was never updated. If they are really fulfilled, recognised revenue is understated. This is worth raising with the client.
 5. **Margin is product margin only:** price paid minus *current* product cost. Shipping, discounts, returns and cost history aren't in the source. 3 recognised items were sold below cost (−£7.64 in total), and are kept.
 6. **Channel and region come from the order.** They differ from the customer's home region on 4,861 orders, so these figures don't match a customer-based view.
-7. **Repeat share has two denominators.** The headline divides by all recognised revenue, including orders with no customer (about 2–3% of revenue a month). `repeat_share_of_identified_revenue` leaves those out.
+7. **Repeat share has two denominators.** The headline divides by all recognised revenue, including orders with no customer (1.4–3.6% of revenue a month). `repeat_share_of_identified_revenue` leaves those out.
 8. **Q2 covers the full history**, not the 90-day window, so that small categories have more data behind them. A date filter can be added if the business wants the two windows aligned.
 
 ---
@@ -338,4 +338,40 @@ How much where the data starts drives the retention story. The repeat share of r
 ---
 
 # Part 2: AI Advisory
+
+## Step 1: Merge Part 1 and Draft the Advisory Document (2026-12-07)
+
+**Prompt (summary):** Merge the Part 1 branch into `main` and confirm the working tree is clean. Then draft an 800–1,200 word advisory document in `docs/` for a technical but non-specialist Head of Data, covering architecture, data handling and governance, and evaluation, with two closing paragraphs for the Head of Commercial. Use real findings from Part 1.
+
+**Full prompt:**
+
+> Merge `add-dbt-project-config` into `main` (or open a PR and merge it so `main` has the complete Part 1 build and `Submission.md`), and verify `git status` is clean.
+>
+> Then let's start Part 2 (~1.5h): draft an 800–1,200 word advisory document in `docs/` written for a technical but non-specialist Head of Data (plus two closing paragraphs addressed directly to the Head of Commercial), using our real findings from this project (e.g., customer PII like email/name, `unknown`/null customer IDs, `is_recognised` / unconfirmed order caveats, and trusted metric definitions). Include:
+> 1. Architecture recommendation (governed semantic/metrics layer + structured SQL generation vs. RAG over docs vs. fine-tuning, clear choice + reasoning, and one approach explicitly ruled out with why).
+> 2. Data handling and governance (what can/cannot be sent to an LLM provider, pre-prompt redaction/anonymisation of PII, and recommended client approval steps before go-live).
+> 3. Evaluation approach (minimal eval set, measuring factuality, relevance, and refusal rate on out-of-scope questions, plus post-deployment monitoring).
+> 4. Two short paragraphs addressed directly to the Head of Commercial on capabilities, limits, and what to do if an answer looks questionable.
+>
+> Log this Part 2 work and your review edits in `Submission.md` as we go.
+
+**Actions:**
+- Opened [PR #1](https://github.com/dublonski/RobinDublon-Senior-Analytics-Consultant-Trial-Project/pull/1) from `add-dbt-project-config` and merged it into `main` (merge commit `419bedf`). `git status` on `main` showed `nothing to commit, working tree clean`.
+- Created the branch `part-2-advisory` for Part 2.
+- Drafted `docs/ai_advisory.md` (about 1,150 words in the body, 1,192 including the header block).
+
+**Content of the advisory:**
+- **Architecture:** recommends a governed semantic layer (dbt MetricFlow or equivalent) built on the Part 1 marts, with the LLM producing *structured metric requests* rather than free-form SQL. RAG over dbt docs is used only to explain definitions. **Fine-tuning is ruled out**: the definitions can't be audited, retraining is needed whenever a definition changes, and answers can't be traced to a source.
+- **Governance:** only questions, metadata and aggregated results go to the provider. Email, names and row-level customer IDs never do. Controls: a service account limited to the marts, BigQuery policy tags, minimum group sizes, redaction before the prompt, and a provider contract with a DPA, zero retention and EU processing. Before go-live: DPIA, sign-off of the metric definitions, a security review, and a pilot.
+- **Evaluation:** about 50 questions (30 in scope with known answers from the Part 1 models, 10 needing clarification, 10 out of scope). Measures factuality, relevance, refusal rate and false refusals. The set is re-run on every model change, with weekly sampling and feedback review after launch.
+- **Head of Commercial:** two paragraphs on what it can and can't do (recognised revenue only, product margin only, unknown customers, no PII, no forecasts) and what to do when an answer looks wrong.
+
+**Real findings used:** PII in `raw_customers`; 252 items / £53k with no matching order; 20 duplicate customer records; order vs. customer region differing on 4,861 orders; about £516k of value in orders that aren't recognised; repeat share understated by where the data starts; `unknown` customers; product-only margin; example answers (Electronics 19.7% margin; £1,001,328 recognised revenue in the 90-day window).
+
+**Review edits by Claude before handing over:**
+1. Cut the first draft from 1,309 to 1,192 words (shorter summary and architecture paragraphs, merged provider and logging bullets, removed a duplicate caveat-coverage metric).
+2. Checked every figure against the models. Fixed "unknown customers about 2–3% of monthly revenue" to "roughly 1–4%" (actual range 1.4%–3.6%), and made the same fix in Part 1 Step 6, caveat 7.
+3. Replaced a wrong example ("last quarter is calendar Q1"): asked today, "last quarter" falls after the data ends on 7 April 2026, which is the real reason to ask for clarification.
+
+**My review edits:** **[Fill in: my changes to `docs/ai_advisory.md` after reading it.]**
 
