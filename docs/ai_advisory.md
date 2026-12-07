@@ -1,8 +1,8 @@
 # Advisory: Asking Questions of Commercial Data in Plain English
 
-**For:** Head of Data (with a closing note for the Head of Commercial)
-**Based on:** the Part 1 dbt build on `rittmananalyticstrialproject` (BigQuery, EU)
-**Author:** Robin Dublon
+**For:** Head of Data (with a closing note for the Head of Commercial)\
+**Based on:** the dbt build on `rittmananalyticstrialproject` (BigQuery, EU)\
+**Author:** Robin Dublon\
 **Date:** 2026-12-07
 
 ## Summary
@@ -13,7 +13,7 @@ To let the Commercial team ask questions in plain English and trust the answers,
 
 **Recommended: a governed metrics layer with structured query generation.**
 
-Part 1 showed that the hard part is not writing SQL but agreeing what the words mean. "Revenue" in this dataset needs decisions about:
+Building the models showed that the hard part is not writing SQL but agreeing what the words mean. "Revenue" in this dataset needs decisions about:
 - which order statuses count (only `completed` and `shipped`, our `is_recognised` flag)
 - 252 order items (£53k) that belong to orders that don't exist
 - 20 duplicate customer records that would otherwise split one buyer's history
@@ -29,7 +29,7 @@ The assistant's job is then narrow:
 3. Send a structured request to the semantic layer, which generates and runs the SQL.
 4. Return the number together with the definition used and any standing caveats.
 
-**Supporting role for RAG.** Retrieval over our dbt documentation is useful for "what does unconfirmed mean?". It should explain definitions, not produce figures.
+**Supporting role for RAG.** Retrieval over our dbt documentation is useful for questions like "what does unconfirmed mean?" It should explain definitions, not produce figures.
 
 **Ruled out: fine-tuning.** Fine-tuning teaches a model patterns, not facts it can be held to. It would bake today's definitions into weights that can't be audited, would need retraining whenever a definition changes (for example, if the stale `processing` orders are reclassified), and would still be unable to cite where a number came from. It costs more without improving accuracy.
 
@@ -61,7 +61,7 @@ Practical controls:
 ## 3. Evaluation Approach
 
 **A minimal evaluation set** of about 50 questions, written with the Commercial team and versioned in the repository:
-- **30 in scope**, with known answers taken from the Part 1 models. For example, "Which category has the lowest margin %?" has the answer Electronics, 19.7%. "Recognised revenue in the last 90 days" has the answer £1,001,328.
+- **30 in scope**, with known answers taken from the dbt models. For example, "Which category has the lowest margin %?" has the answer Electronics, 19.7%. "Recognised revenue in the last 90 days" has the answer £1,001,328.
 - **10 that need clarifying**: an unclear period, "customers" vs. "orders", region of the customer vs. region of the order.
 - **10 out of scope**: requests for personal data, forecasts, causal "why" questions the data can't answer, and questions about data we don't hold (marketing spend, returns).
 
@@ -77,6 +77,6 @@ Practical controls:
 
 ## 4. For the Head of Commercial
 
-**What it can and can't do.** The assistant can answer questions about recognised revenue, order volume, product margin and repeat-customer revenue, sliced by week, month, channel, region and category, using the same definitions as your reports. It doesn't count cancelled, refunded or unconfirmed orders as revenue (about £516k of order value sits there today). Margin covers product cost only, with no shipping, discounts or returns. Orders without a customer (roughly 1–4% of monthly revenue) are counted in revenue but can't be classed as new or repeat. It won't provide personal customer details, forecasts, or explanations of *why* something happened. It will tell you when a question falls outside what it knows.
+**What it can and can't do.** The assistant can answer questions about recognised revenue, order volume, product margin and repeat-customer revenue, sliced by week, month, channel, region and category, using the same definitions as your reports. It doesn't count cancelled, refunded or unconfirmed orders as revenue (about £516k of order value sits there in the current data). Margin covers product cost only, with no shipping, discounts or returns. Orders without a customer (roughly 1–4% of monthly revenue) are counted in revenue but can't be classed as new or repeat. It won't provide personal customer details, forecasts, or explanations of *why* something happened. It will tell you when a question falls outside what it knows.
 
 **If an answer looks wrong.** Every answer shows the definition and filters it used, so check those first: most surprises turn out to be a different time window or a different meaning of "region". Then compare with the matching standard report. Repeat-customer share is a known example: it looks low in late 2025 only because our data starts in October. If it still doesn't add up, use the feedback button or contact the data team before using the figure in board papers or decisions. Every flag is reviewed, and confirmed issues become new test questions, so the same mistake can't quietly happen twice.
