@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: int_customers__canonical
+    description: One row per raw customer_id, mapped to a canonical_customer_id per normalised email (earliest created_at wins, then the lowest customer_id).
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: canonical_customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trial_ecommerce__customers')
+                field: customer_id
+
+  - name: int_orders__enriched
+    description: >
+      One row per order, with item revenue, product cost and margin built only from items
+      that have a matching order, the canonical customer, and each customer's valid-order
+      sequence number (order_number).
+    columns:
+      - name: order_id
+        description: Unique. Proves that joining items, products and customers didn't fan out.
+        data_tests:
+          - unique
+          - not_null
+      - name: order_number
+        description: Position of this order among the customer's valid (completed or shipped) orders. NULL for orders that aren't recognised or have no customer.
+      - name: customer_order_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['new', 'repeat', 'unknown', 'not_recognised']

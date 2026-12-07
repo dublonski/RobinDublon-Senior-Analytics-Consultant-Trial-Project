@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: trial_ecommerce
+    description: Raw e-commerce data for the Rittman Analytics trial project (BigQuery, EU).
+    database: "{{ env_var('DBT_BIGQUERY_PROJECT') }}"
+    schema: trial_ecommerce
+    tables:
+      - name: raw_orders
+        description: One row per order. Some orders have a NULL status or a NULL customer_id.
+      - name: raw_order_items
+        description: >
+          One row per order line. 252 rows reference an order_id that is not in
+          raw_orders; they are flagged by a warn-level test in staging.
+      - name: raw_products
+        description: One row per product. Some products have a NULL category; inactive products are kept.
+      - name: raw_customers
+        description: >
+          One row per customer record. Some customers appear more than once under
+          different customer_ids (same email after lowercasing and trimming); they
+          are merged in the intermediate layer.
+      # raw_events is deliberately not declared. It is out of scope for Part 1 (see Submission.md).
