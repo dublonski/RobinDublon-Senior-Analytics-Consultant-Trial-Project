@@ -6,12 +6,12 @@
 
 Setup done before working with Claude Code:
 
-- **Located the project repository:** Confirmed the cloned trial project directory sits at ~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project on your penguin Linux environment.
-- **Created ~/.dbt/profiles.yml:** Created the hidden .dbt folder in your home directory (~/.dbt) and configured profiles.yml with the trial_project profile targeting BigQuery (method: oauth, project: rittmananalyticstrialproject, dataset: trial_dev, location: EU, threads: 4, timeout_seconds: 300).
+- **Located the project repository:** Confirmed the cloned trial project directory sits at ~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project on my penguin Linux environment.
+- **Created ~/.dbt/profiles.yml:** Created the hidden .dbt folder in my home directory (~/.dbt) and configured profiles.yml with the trial_project profile targeting BigQuery (method: oauth, project: rittmananalyticstrialproject, dataset: trial_dev, location: EU, threads: 4, timeout_seconds: 300).
 - **Authenticated with Google Cloud:** Ran gcloud auth application-default login to save Application Default Credentials locally at ~/.config/gcloud/application_default_credentials.json.
 - **Installed python3.13-venv and set up a virtual environment:** Installed the missing python3.13-venv package via apt (sudo apt update && sudo apt install -y python3.13-venv), removed the incomplete .venv directory, created a fresh .venv inside the project folder, and activated it.
 - **Installed dbt-bigquery:** Upgraded pip inside .venv and installed dbt-bigquery along with its dependencies.
-- **Created dbt_project.yml and set the environment variable:** Created dbt_project.yml in the project root configured for trial_project, exported DBT_BIGQUERY_PROJECT=rittmananalyticstrialproject in your shell session, and verified connectivity with dbt debug (Connection test: [OK connection ok]) and dbt compile.
+- **Created dbt_project.yml and set the environment variable:** Created dbt_project.yml in the project root configured for trial_project, exported DBT_BIGQUERY_PROJECT=rittmananalyticstrialproject in my shell session, and verified connectivity with dbt debug (Connection test: [OK connection ok]) and dbt compile.
 
 ---
 
@@ -126,7 +126,7 @@ Setup done before working with Claude Code:
 | Order `channel` / `region` | No NULLs; 7 channels, 8 UK regions |
 | Order region different from the customer's region | 4,861 orders |
 | Currency | GBP only |
-| Order date range | 2025-10-08 to **2026-04-07** (the data stops about 8 months before today) |
+| Order date range | 2025-10-08 to **2026-04-07** (the data stops about 8 months before this submission, December 2026) |
 | Orders in the last 90 days, counted back from the latest order date | 2,987 |
 | `processing` orders more than 14 days older than the latest order | 422 of 455 |
 | Customers with no orders | 311 |
@@ -180,7 +180,7 @@ Claude's clarifying questions and my answers are recorded in the next step.
 >
 > Keep `raw_events` out of the build for now to protect our 2.5-hour budget, and log that conscious scope choice in `Submission.md`.
 
-**Scope choice: `raw_events` is excluded.** None of the three Part 1 questions (revenue trend, category margin, repeat revenue) needs the event data, so `raw_events` is neither declared as a source nor modelled. This keeps within the 2.5-hour budget. It could come back later (Part 2, or a cross-check of `purchase` events against orders), noting that 1,443 `purchase` events have a NULL `customer_id`.
+**Scope choice: `raw_events` is excluded.** None of the three Part 1 questions (revenue trend, category margin, repeat revenue) needs the event data, so `raw_events` is neither declared as a source nor modelled. This keeps the work within the 2.5-hour budget. It could come back later (Part 2, or a cross-check of `purchase` events against orders), noting that 1,443 `purchase` events have a NULL `customer_id`.
 
 **Files added (`models/staging/trial_ecommerce/`):**
 - `_trial_ecommerce__sources.yml`: 4 raw tables; the project is set from the `DBT_BIGQUERY_PROJECT` environment variable.
@@ -290,8 +290,8 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 1. **The rising repeat share is largely caused by where the data starts.** History begins on 2025-10-08, so anyone who bought before then shows as "new" on their first order in the data. The early months therefore understate repeat revenue, and the share is bound to climb as the history builds up. The trend shouldn't be read as better retention without data from before October. The months from January onwards (75–85%) are the more reliable range. The model flags `is_first_month_of_history`.
 2. **The Q1 breakdown is too thin at week × channel × region.** The report has 606 rows with a median of 3 orders each, and 258 rows have 2 orders or fewer. The grain was kept so it can be sliced flexibly, but trends should be read by channel *or* by region, or at a monthly grain for channel × region. Combinations with no orders in a week have no row rather than a zero; filling in zeros was left out to save time.
 3. **Partial weeks:** the window starts on a Thursday (2026-01-08) and ends on a Tuesday (2026-04-07), so the first week has 4 days in the window and the last has 2. Use `days_in_window` before comparing week totals.
-4. **A quarter of order value isn't recognised.** Cancelled, refunded and unconfirmed orders total about £516k against £1.93m recognised. In particular, 422 `processing` orders are more than 14 days old, which suggests their status was never updated. If they are really fulfilled, recognised revenue is understated. This is worth raising with the client.
-5. **Margin is product margin only:** price paid minus *current* product cost. Shipping, discounts, returns and cost history aren't in the source. 3 recognised items were sold below cost (−£7.64 in total), and are kept.
+4. **About a fifth of order value isn't recognised.** Cancelled, refunded and unconfirmed orders total about £516k against £1.93m recognised. In particular, 422 `processing` orders are more than 14 days old, which suggests their status was never updated. If they are really fulfilled, recognised revenue is understated. This is worth raising with the client.
+5. **Margin is product margin only:** price paid minus *current* product cost. Shipping, discounts, returns and cost history aren't in the source. Three recognised items were sold below cost (−£7.64 in total), and are kept.
 6. **Channel and region come from the order.** They differ from the customer's home region on 4,861 orders, so these figures don't match a customer-based view.
 7. **Repeat share has two denominators.** The headline divides by all recognised revenue, including orders with no customer (1.4–3.6% of revenue a month). `repeat_share_of_identified_revenue` leaves those out.
 8. **Q2 covers the full history**, not the 90-day window, so that small categories have more data behind them. A date filter can be added if the business wants the two windows aligned.
@@ -334,8 +334,6 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 2. Checked every figure against the models. Fixed "unknown customers about 2–3% of monthly revenue" to "roughly 1–4%" (actual range 1.4%–3.6%), and made the same fix in Part 1 Step 6, caveat 7.
 3. Replaced a wrong example ("last quarter is calendar Q1"): asked today, "last quarter" falls after the data ends on 7 April 2026, which is the real reason to ask for clarification.
 
-**My review edits:**
-
 ## Step 2: Final Review and Merge (2026-12-07)
 
 **Prompt (summary):** Final review of `part-2-advisory` before merging: show the full advisory text and confirm the word count, move the reflection sections so they cover both parts, then merge into `main` after approval and verify.
@@ -349,7 +347,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 
 **Actions:**
 - Shared the full text of `docs/ai_advisory.md` for review: 1,192 words including the header block, about 1,150 in the body, so within 800–1,200.
-- Moved the reflection sections to the end of this file so they cover both parts. They are left blank to be completed by me.
+- Moved the reflection sections to the end of this file so they cover both parts. They were left blank to be completed by me afterwards.
 
 **Approval:** I approved `docs/ai_advisory.md` with two small edits.
 
@@ -430,23 +428,23 @@ With more time, I would build a small working prototype of the evaluation set—
 ## One Thing That Surprised Me
 How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 8 October 2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
 
-## What Claude AI had access to
-| Access | How | What Claude AI used it for | What it would have allowed |
+## What Claude Code Had Access To
+| Access | How | What Claude Code used it for | What it would have allowed |
 |---|---|---|---|
-| Google Cloud / BigQuery | Your personal gcloud login. On the trial project you hold roles/owner | Reading the raw tables, profiling queries, creating 11 views and tables in trial_dev | Anything on the project: reading every dataset, deleting tables, changing IAM, running up costs. Login also sees 4 projects, not just this one. |
-| dbt | ~/.dbt/profiles.yml with OAuth through your login | dbt build into trial_dev |  The same Owner rights. maximum_bytes_billed is unset, so no query has a cost limit |
-| The repository is PUBLIC | - | Submission.md and the advisory hold aggregate figures (revenue by region, channel and category; margins), the project ID and my name | Anyone can read them |
-| Local Machine | A shell with network access, running in auto mode, so commands ran without you approving each | epo files, .venv, reading profiles.yml | Home directory, including the Google credentials file at ~/.config/gcloud/application_default_credentials.json
-| Personal data in the data itself | raw_customers.email, first_name, last_name  | Counting duplicate emails and checking names matched. Only counts came back, never the actual names or emails. | Any query that selected those columns would have sent real personal data to Anthropic as the model provider. |
+| Google Cloud / BigQuery | My personal gcloud login. On the trial project I hold roles/owner | Reading the raw tables, profiling queries, creating 11 views and tables in trial_dev | Anything on the project: reading every dataset, deleting tables, changing IAM, running up costs. My login also sees 4 projects, not just this one. |
+| dbt | ~/.dbt/profiles.yml with OAuth through my login | dbt build into trial_dev | The same Owner rights. maximum_bytes_billed is unset, so no query has a cost limit. |
+| The repository is PUBLIC | - | Submission.md and the advisory hold aggregate figures (revenue by region, channel and category; margins), the project ID and my name | Anyone can read them. |
+| Local Machine | A shell with network access, running in auto mode, so commands ran without me approving each one | Repo files, .venv, reading profiles.yml | Home directory, including the Google credentials file at ~/.config/gcloud/application_default_credentials.json. |
+| Personal data in the data itself | raw_customers.email, first_name, last_name | Counting duplicate emails and checking names matched. Only counts came back, never the actual names or emails. | Any query that selected those columns would have sent real personal data to Anthropic as the model provider. |
 | What reached Anthropic | Everything in the context | Schemas, aggregate results, 5 sample order_ids, file contents, inputted prompts | - |
-| Connected tools that weren't used | Google Drive, Docs, Sheets and Slides, Claude artifacts and Docs | Not used | Reading and writing your Google files |
-| Claude Code memory | ~/.claude/.../memory/ | Two notes about your preferences, with no data | These persist into future sessions. |
+| Connected tools that weren't used | Google Drive, Docs, Sheets and Slides, Claude artifacts and Docs | Not used | Reading and writing my Google files. |
+| Claude Code memory | ~/.claude/.../memory/ | Two notes about my preferences, with no data | These persist into future sessions. |
 
-## What might be done differently with real data
-1. **Service Account** Would have created an account with limited access to the raw data, another for the dev_dataset.
-2. **Personal Data In Staging** Would have has emails, and dropped any names in stg_customers.
-3. **Aggregate the data** Make it so the AI agent can't see row level data.
-4. **Private Repo** Make it so the repository is not a public one.
-5. **Merges to Repo** Would not let the AI agent merge with my github repo automatically, and no writing without second line review first potentially.
-6. **Remove connected tools that are not needed** Since this is my repository, my claude, it wouldn't need the extra tools and risk.
+## What Might Be Done Differently With Real Data
+1. **Service Account:** Would have created an account with limited access to the raw data, and another for the dev dataset (`trial_dev`).
+2. **Personal Data In Staging:** Would have hashed emails, and dropped any names in stg_customers.
+3. **Aggregate the data:** Make it so the AI agent can't see row level data.
+4. **Private Repo:** Make it so the repository is not a public one.
+5. **Merges to Repo:** Would not let the AI agent merge with my GitHub repo automatically, and potentially no writing without a second-line review first.
+6. **Remove connected tools that are not needed:** Since this is my repository, my Claude, it wouldn't need the extra tools and risk.
 
