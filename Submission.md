@@ -17,6 +17,23 @@ Created dbt_project.yml and set the environment variable: Created dbt_project.ym
 
 **Prompt:** "Can you test your ability to connect to the Google cloud project RittmanAnalyticsTrialProject and interact with the trial_ecommerce data before we get started?"
 
+**Other prompts in this step:**
+
+> Never mind the output, but yes if you could include the untracked dbt_project.yml file in the commit that would be great
+>
+> ---
+>
+> This is how I have used dbt so far:
+>
+> ```
+> robindublon@penguin:~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project$ cd ~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project
+> source .venv/bin/activate
+> (.venv) robindublon@penguin:~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project$ export DBT_BIGQUERY_PROJECT=rittmananalyticstrialproject
+> (.venv) robindublon@penguin:~/projects/RobinDublon-Senior-Analytics-Consultant-Trial-Project$ dbt debug
+> dbt compile
+> dbt build
+> ```
+
 **Actions:**
 - Confirmed gcloud is signed in and found the project ID `rittmananalyticstrialproject`. The gcloud default project is a different one, so every command names the project explicitly.
 - Listed the `trial_ecommerce` dataset (5 tables) and ran a row-count query against `__TABLES__`.
@@ -28,6 +45,60 @@ Created dbt_project.yml and set the environment variable: Created dbt_project.ym
 ## Step 3: Data Quality Review Before Modelling (2026-12-07)
 
 **Prompt (summary):** Part 1 of the trial: three business questions for the Head of Commercial (1. revenue and order trend over the last 90 days by channel and region, 2. product category margin, 3. share of revenue from repeat customers each month), plus my own profiling results (row counts, schemas, distinct values). The prompt asked Claude to find data quality risks, grain mismatches, nulls and blanks, orphan or null customer IDs, unclear order statuses, and edge cases for margin and repeat revenue, then ask clarifying questions before proposing any models.
+
+**Full prompt:**
+
+> As discussed, with any actions and prompts input to the github Submission.md file that is there,
+>
+> I am completing Part 1 (~2.5h) of the Rittman Analytics Senior Analytics Consultant trial project on BigQuery (EU) using dbt.
+> The Head of Commercial needs answers to three questions:
+> 1. Revenue and order volume trend over the past 90 days, by channel and region.
+> 2. Which product categories are driving the most and least margin.
+> 3. Customer retention: what share of revenue comes from repeat customers each month.
+>
+> Here are the actual profiling results from my BigQuery checks on `rittmananalyticstrialproject.trial_ecommerce`:
+>
+> Row counts:
+> - raw_customers: 2,020
+> - raw_events: 60,000
+> - raw_order_items: 12,882
+> - raw_orders: 6,000
+> - raw_products: 200
+>
+> Column schemas:
+> - raw_customers: customer_id (STRING, NOT NULL), email (STRING), first_name (STRING), last_name (STRING), acquisition_channel (STRING), region (STRING), created_at (TIMESTAMP), is_active (BOOL)
+> - raw_events: event_id (STRING, NOT NULL), session_id (STRING), customer_id (STRING), event_type (STRING), page_path (STRING), channel (STRING), device_type (STRING), occurred_at (TIMESTAMP)
+> - raw_order_items: order_item_id (STRING, NOT NULL), order_id (STRING), product_id (STRING), quantity (INT64), unit_price (NUMERIC), total_price (NUMERIC)
+> - raw_orders: order_id (STRING, NOT NULL), customer_id (STRING), status (STRING), channel (STRING), region (STRING), created_at (TIMESTAMP), updated_at (TIMESTAMP), currency (STRING)
+> - raw_products: product_id (STRING, NOT NULL), sku (STRING), name (STRING), category (STRING), price (NUMERIC), cost (NUMERIC), is_active (BOOL), created_at (TIMESTAMP)
+>
+> Distinct values:
+> 1) raw_orders by status:
+> - completed: 3,503 orders (76 with null customer_id)
+> - shipped: 1,212 orders (46 with null customer_id)
+> - cancelled: 472 orders (16 with null customer_id)
+> - processing: 455 orders (8 with null customer_id)
+> - refunded: 245 orders (4 with null customer_id)
+> - blank/empty status: 113 orders (4 with null customer_id)
+>
+> 2) raw_customers by acquisition_channel and region:
+> - Regions seen include UK regions (London, South East, North West, Midlands, Scotland, Yorkshire, South West, Wales), plus blank/empty acquisition_channel rows (e.g., 5 in Yorkshire, 4 in Midlands, 3 in London, 3 in North West, 2 in Scotland, 2 in South West, 1 in South East, 1 in Wales) and blank/empty region rows (e.g., 2 under affiliate South West).
+>
+> 3) raw_products by category and is_active:
+> - Active (true): Beauty (32), Accessories (29), Footwear (26), Clothing (25), Sports (23), Electronics (22), Homeware (20), blank/empty category (7)
+> - Inactive (false): Footwear (3), Beauty (3), Accessories (3), Sports (3), Clothing (2), Electronics (1), Homeware (1)
+>
+> 4) raw_events by event_type:
+> - page_view: 23,964 events (23,010 distinct sessions)
+> - product_view: 14,828 events (14,252 distinct sessions)
+> - add_to_cart: 9,060 events (8,724 distinct sessions)
+> - checkout_start: 4,867 events (4,681 distinct sessions)
+> - purchase: 4,213 events (4,047 distinct sessions)
+> - search: 3,068 events (2,962 distinct sessions)
+>
+> Before writing any SQL models:
+> 1. Identify data quality risks, grain mismatches, null/blank values, orphan/null customer_ids, order status ambiguities (especially blank/empty status, refunded, cancelled, shipped, processing, completed), and margin/repeat-revenue edge cases.
+> 2. Ask me clarifying questions about anything ambiguous in these findings before proposing models.
 
 **Actions:** Claude ran two batches of read-only checks in BigQuery, covering duplicates, orphan keys, price reconciliation, date ranges and categorical values.
 
@@ -66,6 +137,22 @@ Claude's clarifying questions and my answers are recorded in the next step.
 
 **Prompt (summary):** I answered Claude's clarifying questions and asked for the decisions to be logged here, then for the staging, intermediate and mart models to be proposed one step at a time.
 
+**Full prompt:**
+
+> Thanks—those findings are clear. Here are my decisions for Part 1 (please log these in SUBMISSION.md as well):
+>
+> 1. Statuses: Count `completed` and `shipped` toward revenue and order volume. Exclude `cancelled` and `refunded` from revenue/volume metrics (we can track refunds/cancellations separately if needed). Group `processing` and `NULL` status as `unconfirmed` and exclude from recognised revenue.
+> 2. 90-day window: Anchor to the latest order date (`2026-04-07`) by default, parameterized via a dbt `var` so it can be overridden easily.
+> 3. Channel & region for Q1: Use the order's `channel` and `region` (not customer acquisition_channel/region), normalising blanks/nulls to `unknown` where appropriate.
+> 4. Orphaned order items (252 items / £53k): Exclude from core revenue and margin marts so figures reconcile cleanly to orders, add a dbt test to flag orphaned `order_id`s, and document the £53k / 2.1% gap in `SUBMISSION.md`.
+> 5. Duplicate customers: Canonicalise customers by `LOWER(TRIM(email))` with a deterministic canonical `customer_id` mapping so repeat-purchase counts aren't split across duplicate records.
+> 6. Repeat customer & null customer_id: A customer is a "repeat" buyer on a valid order if they have an earlier valid (`completed` or `shipped`) order in history. Exclude cancelled/refunded orders from qualifying prior orders. Label orders with `NULL` `customer_id` as `unknown` (keep in total revenue; compute repeat share clearly and document the denominator).
+> 7. Margin: Calculate product margin as `total_price - (quantity * cost)` using product `cost`, and explicitly document that shipping, discounts, returns, and historical product cost changes are not present in the source tables.
+> 8. Missing product category: Coalesce `NULL`/blank `category` to `Uncategorised` and retain inactive products for historical accuracy.
+> 9. Q1 time grain: Use weekly buckets across the 90-day window to reduce daily noise.
+>
+> Please update `SUBMISSION.md` with these decisions and propose the staging (`models/staging/`) and intermediate/mart (`models/intermediate/`, `models/marts/`) models one step at a time.
+
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Order status | `completed` and `shipped` count towards revenue and order volume. `cancelled` and `refunded` are excluded from revenue and volume (they can be tracked separately). `processing` and NULL are grouped as `unconfirmed` and excluded from recognised revenue. |
@@ -84,6 +171,12 @@ Claude's clarifying questions and my answers are recorded in the next step.
 ## Step 5: Staging Layer (2026-12-07)
 
 **Prompt (summary):** Write the staging layer, the sources and models YAML, and the `dbt_project.yml` updates as proposed, then run `dbt build` on staging. Keep `raw_events` out of scope.
+
+**Full prompt:**
+
+> Yes, go ahead and write the staging layer (`models/staging/trial_ecommerce/`), `_trial_ecommerce__sources.yml`, `_trial_ecommerce__models.yml`, and update `dbt_project.yml` as proposed, then run `dbt build` on the staging models and show me the exact output and any warnings.
+>
+> Keep `raw_events` out of the build for now to protect our 2.5-hour budget, and log that conscious scope choice in `Submission.md`.
 
 **Scope choice: `raw_events` is excluded.** None of the three Part 1 questions (revenue trend, category margin, repeat revenue) needs the event data, so `raw_events` is neither declared as a source nor modelled. This keeps within the 2.5-hour budget. It could come back later (Part 2, or a cross-check of `purchase` events against orders), noting that 1,443 `purchase` events have a NULL `customer_id`.
 
@@ -107,6 +200,14 @@ Another, harmless, warning lists `intermediate` and `marts` as unused config pat
 ## Step 6: Intermediate Layer and Reconciliation (2026-12-07)
 
 **Prompt (summary):** Before building, show the status tests and how NULL `status` is handled, plus the intermediate SQL (how join fan-out is prevented, how the items with no matching order are excluded, and how revenue, cost, margin and `order_number` are calculated). Then build and reconcile.
+
+**Full prompt:**
+
+> Before running `dbt build` on Step 2, show me:
+> 1. The `order_status` and `order_status_group` test definitions in `models/staging/trial_ecommerce/_trial_ecommerce__models.yml` and how `NULL` raw `status` is handled.
+> 2. The SQL for `int_customers__canonical` and `int_orders__enriched`, highlighting how you prevent join fan-out, exclude the 252 orphaned items, and compute item revenue, cost, margin, and repeat-order sequence (`order_number`).
+
+The build and reconciliation in this step were requested in the first paragraph of the Step 7 prompt.
 
 **Handling NULL `status`:** `order_status` stays NULL. dbt's `accepted_values` doesn't flag NULLs, so only an unexpected non-NULL value fails. `order_status_group` maps NULL to `unconfirmed`, and `is_recognised` is coalesced to `false`. Any new status value would get a NULL `order_status_group` and fail its `not_null` test.
 
@@ -132,6 +233,18 @@ Another, harmless, warning lists `intermediate` and `marts` as unused config pat
 ## Step 7: Marts, Reports and Tests (2026-12-07)
 
 **Prompt (summary):** Build `fct_orders`, `fct_order_items` and one report per question (`rpt_revenue_trend_weekly`, `rpt_category_margin`, `rpt_repeat_revenue_monthly`); write descriptions for a business reader in `schema.yml`; add `unique`, `not_null` and `relationships` tests plus singular tests in `tests/`; run `dbt build` and log catches, edge cases and trade-offs.
+
+**Full prompt:**
+
+> Show me the exact `dbt build --select intermediate` output, test results, and the BigQuery reconciliation numbers (£2,497,364.46 minus £53,365.82 = £2,443,998.64 across 6,000 orders) before moving on.
+>
+> Once those reconcile, proceed to Step 3 (marts & quality tests) with a tight scope for our ~2.5h budget:
+> 1. Build `fct_orders`, `fct_order_items` (joining items to `stg_trial_ecommerce__products` and `stg_trial_ecommerce__orders` so category-level margin can be computed cleanly without fan-out), and the three reporting models:
+>    - `rpt_revenue_trend_weekly` (Q1: weekly revenue and order volume over the 90 days ending `var('analysis_end_date')`, using `order_channel` and `order_region` and recognised orders)
+>    - `rpt_category_margin` (Q2: product category revenue, cost, margin, and margin % across recognised orders/items, with `Uncategorised` preserved)
+>    - `rpt_repeat_revenue_monthly` (Q3: monthly revenue split by `new`, `repeat`, `unknown`, and `not_recognised` / repeat share)
+> 2. Add clear model and key-column descriptions in `schema.yml` for a business/analytics reader who didn't build the models, plus `unique`, `not_null`, `relationships`, and at least one custom/singular test in `tests/` (for example, verifying `total_price = quantity * unit_price` or checking that `rpt_revenue_trend_weekly` sums match `fct_orders` over the 90-day window).
+> 3. Run `dbt build` and log any catches, edge cases, or trade-offs in `Submission.md`.
 
 **Models (`models/marts/`, built as tables):**
 - `fct_orders`: one row per order (6,000), every status included and flagged with `is_recognised`.
