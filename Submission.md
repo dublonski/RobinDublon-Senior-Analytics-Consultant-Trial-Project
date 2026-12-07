@@ -367,6 +367,33 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 
 ---
 
+# Time Breakdown
+
+## Planned (5-Hour Time-Boxed Work Plan)
+
+| Block | Time | Deliverable | Focus & Exit Criteria |
+|---|---|---|---|
+| 1. Setup & Data Profiling | 0:00 – 0:45 (45m) | Repo & BigQuery | Read README.md carefully, connect dbt to BigQuery, profile the synthetic e-commerce tables (grain, keys, nulls, order status edge cases), and log your initial AI prompts/decisions. |
+| 2. Core dbt Build & Tests | 0:45 – 2:30 (1h 45m) | Part 1: dbt Build | Build clean staging models (stg_*) and core dimensional marts (dim_customers, dim_products, fct_orders, fct_order_items or equivalent). Run dbt build with schema tests (unique, not_null, relationships, accepted values) and verify row counts/revenue totals directly in BigQuery. |
+| 3. Metrics-Layer AI Advisory Memo | 2:30 – 3:45 (1h 15m) | Part 2: Advisory Doc | Draft a concise, client-ready memo on adding an AI assistant to the metrics layer. Cover architecture/grounding, metric governance, ambiguity & failure modes, permissions/access control, and a phased rollout. |
+| 4. Critical Review & Hardening | 3:45 – 4:25 (40m) | All Deliverables | Audit AI-generated SQL, tests, and memo prose as a senior reviewer. Catch subtle issues (fan-out joins, refund/cancelled order handling, vague AI claims) and record those specific catches for SUBMISSION.md. |
+| 5. SUBMISSION.md & Final Wrap | 4:25 – 5:00 (35m) | Part 3: SUBMISSION.md | Write SUBMISSION.md detailing your AI workflow, where AI helped, what you corrected or rejected, remaining trade-offs due to the 5-hour cap, and clean repo verification. Hard stop at 5:00. |
+
+## Actual
+
+Times come from git commit and `dbt` log timestamps (UTC). They show when work was recorded, not every minute spent: the setup and my own BigQuery profiling happened before the Claude Code session and have no timestamps.
+
+| Block | Planned | Recorded window | Approx. time | Sections in this file |
+|---|---|---|---|---|
+| 1. Setup & Data Profiling | 45m | Setup notes committed 2026-12-06, 23:33–23:37. Connection checks and data quality review on 2026-12-07, logged by 15:22 (`dbt debug` at 15:19). | | Initial Setup Notes; Part 1 Steps 1–2 |
+| 2. Core dbt Build & Tests | 1h 45m | 15:22–15:44: decisions logged 15:28, staging built 15:32, intermediate built 15:41, marts and tests built 15:44. | ~22m | Part 1 Steps 3–6 |
+| 3. Metrics-Layer AI Advisory | 1h 15m | 16:02–16:40: draft committed 16:04, approved and merged 16:40. | ~38m (includes my review) | Part 2 Steps 1–2 |
+| 4. Critical Review & Hardening | 40m | Interleaved with blocks 2 and 3: the pre-build SQL and test review (15:32–15:41), the reconciliation gate (15:44), the figure checks and fixes in the advisory (16:04), and the advisory review (16:04–16:40). | Within blocks 2–3 | Part 1 Steps 5–6; Part 2 Steps 1–2 |
+| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–16:55 (reflection) and the final repo check. | ~33m | Time Breakdown; Reflection |
+| **Total** | **5h** | Claude Code session 15:19–16:55 on 2026-12-07, plus the untimed setup and profiling | **~1h 36m in session** | |
+
+---
+
 # Reflection
 
 ## AI Tools Used
