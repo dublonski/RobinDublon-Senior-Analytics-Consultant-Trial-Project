@@ -370,24 +370,30 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 # Reflection
 
 ## AI Tools Used
-AI Tools Used
-**Claude Code (Claude Opus 5.5):** 
+**Claude Code (Claude Opus 5.5):**
+
 In the terminal, connected to my repository and BigQuery via my own `gcloud` login. Used for running read-only BigQuery profiling queries, drafting dbt staging, intermediate and mart models, YAML descriptions and tests, running `dbt debug`, `dbt compile` and `dbt build`, managing git commits, pull requests and merges, maintaining the project log, and drafting the Part 2 advisory document.
 
-**BigQuery console & local `.venv` / CLI:** 
-Used for initial table profiling (row counts, schemas and distinct values), environment setup and direct verification. *(Update if another tool assisted with initial setup.)*
+**BigQuery console & local `.venv` / CLI:**
+
+Used for initial table profiling (row counts, schemas and distinct values), environment setup and direct verification.
 
 ## What AI Generated vs What I Changed
-**AI generated:** 
-Extra BigQuery data quality checks, risk and ambiguity lists, initial dbt SQL and YAML across staging, intermediate and mart models plus singular tests, and first drafts of the advisory memo and session notes.
+**AI generated:**
 
-**What I decided, steered and changed:** 
-I did not make manual line-by-line edits to the generated SQL after inspecting it, because the logic, grain handling, and reconciliation checks matched the rules I set. My active input came through setting the business definitions upfront, requiring pre-build SQL and test inspection, enforcing a penny-exact reconciliation check before building marts, cutting scope (raw_events) to protect time, and reviewing the Part 2 advisory memo and reflection sections before merging into main.
+Extra BigQuery data quality checks, risk and ambiguity lists, initial dbt SQL and YAML across staging, intermediate and mart models plus singular tests, and first drafts of the advisory document and session notes.
+
+**What I decided, steered and changed:**
+
+I did not make manual line-by-line edits to the generated SQL after inspecting it, because the logic, grain handling, and reconciliation checks matched the rules I set. My active input came through setting the business definitions upfront, requiring pre-build SQL and test inspection, enforcing a penny-exact reconciliation check before building marts, cutting scope (raw_events) to protect time, and reviewing the Part 2 advisory document and reflection sections before merging into main.
 
 ## What I Would Do Differently With More Time
-**Analytics engineering build:** 
+**Analytics engineering build:**
+
 With more time, I would investigate the 422 stale `processing` orders with the client, obtain pre-October 2025 order history so early repeat-revenue share is not left-censored, add historical product cost tracking (such as a dbt snapshot) rather than relying only on current unit cost, model `raw_events` to cross-check purchase events against orders, and add source freshness checks, CI build automation and semantic-layer metric definitions.
-**Responsible AI document:**
+
+**Advisory document:**
+
 With more time, I would build a small working prototype of the evaluation set—running roughly 10 test questions against the real mart outputs—to test metric routing, clarification prompts and refusal behaviour empirically rather than relying solely on a written evaluation framework.
 
 ## One Thing That Surprised Me
