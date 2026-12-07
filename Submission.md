@@ -61,3 +61,22 @@ Created dbt_project.yml and set the environment variable: Created dbt_project.ym
 | Order `updated_at` minus `created_at` | About 32 to 36 hours on average for every status, so it doesn't help tell statuses apart |
 
 Claude's clarifying questions and my answers are recorded in the next step.
+
+## Step 4: Modelling Decisions (2026-12-07)
+
+**Prompt (summary):** I answered Claude's clarifying questions and asked for the decisions to be logged here, then for the staging, intermediate and mart models to be proposed one step at a time.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Order status | `completed` and `shipped` count towards revenue and order volume. `cancelled` and `refunded` are excluded from revenue and volume (they can be tracked separately). `processing` and NULL are grouped as `unconfirmed` and excluded from recognised revenue. |
+| 2 | 90-day window | Ends on the latest order date (`2026-04-07`) by default, set by a dbt `var` so it can be changed. |
+| 3 | Q1 channel and region | Use the order's `channel` and `region`, not the customer's `acquisition_channel` and `region`. NULLs and blanks become `unknown`. |
+| 4 | Order items with no matching order | Excluded from the core revenue and margin marts so the figures reconcile to orders. A dbt test flags these `order_id`s. |
+| 5 | Duplicate customers | Merged by `LOWER(TRIM(email))`, with a fixed rule for choosing the single `customer_id` that represents each email. |
+| 6 | Repeat customer | On a valid order, a customer is a repeat buyer if they have an earlier valid (`completed` or `shipped`) order anywhere in the history. Cancelled and refunded orders don't count as earlier orders. Orders with a NULL `customer_id` are labelled `unknown`: they stay in total revenue, and the denominator of the repeat share is documented. |
+| 7 | Margin | Product margin = `total_price - (quantity * cost)`, using the current product `cost`. Shipping, discounts, returns and changes to product cost over time are not in the source tables. |
+| 8 | Missing category | NULL or blank `category` becomes `Uncategorised`. Inactive products are kept so historical sales stay accurate. |
+| 9 | Q1 time grain | Weekly buckets across the 90-day window. |
+
+### Known gap: order items with no matching order
+252 order items (on 252 distinct `order_id`s), worth **£53,365.82**, reference orders that don't exist in `raw_orders`. That is about **2.1%** of the £2,497,364.46 total item revenue. These items have no date, channel, region, customer or status, so they are left out of every mart. A `relationships` test on `stg_trial_ecommerce__order_items.order_id` (severity: warn) flags them on every `dbt build`.
