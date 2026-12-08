@@ -394,72 +394,40 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
  
 # Reflection
 
-### AI Tools Used
-**Claude Code (Claude Opus 5.5)** 
+## AI Tools Used
+### Claude Code (Claude Opus 5.5) 
  In the terminal, connected to my repository and to BigQuery through my own `gcloud` login. Used across all three parts:
 - **Part 1:** read-only BigQuery profiling and data quality checks, drafting the dbt staging, intermediate and mart models, YAML descriptions and tests, and running `dbt debug`, `dbt compile` and `dbt build`.
 - **Part 2:** drafting the advisory document, then checking every figure in it against the dbt models.
 - **Part 3:** keeping the workflow log in this file, proofreading, and git work (commits, pull requests, merges).
 
 
-### What AI Generated vs What I Changed
-**Part 1: Analytics Engineering**
+## What AI Generated vs What I Changed
+### Part 1: Analytics Engineering
 1. **Orders that don't match anything** Claude found 252 order items (£53,366 worth) whose orders don't exist, and during this process asked what to do with them. I chose for them to be excluded from every mart so revenue reconciles to orders, keeping them visible as they flag a warning on 'relationship' test. The gap of 2.1% was documented, and a silent exclusion would have been invisible to the client, with a hard failure having been a block to every build.
 2. **NULL order status** The build was stopped to review the status tests and the intermediate SQL. Then I confirmed how the NULL-status orders flow through (113 of them), because by design `accepted_values` lets NULLs through. They showed as `unconfirmed`, and any *new* status value would fail the `not_null` test on `order_status_group` instead of being silently grouped.
 3. **The reconciliation gate** Before marts were built, I set an expected figure myself  (£2,497,364.46 − £53,365.82 = £2,443,998.64 across 6,000 orders) and asked for an exact match. It matched with a £0.00 difference, which proved the item-to-order join maintained a 1:1 relationship.
 4. **Testing** I tasked that `fct_order_items` should join items to products and orders, so there wasn't a double count for category margin. I asked for further singular tests beyond the usual ones, two which I named total_price = quantity × unit_price`, and the weekly report reconciling to `fct_orders` which were buit alongside 4 others.
 5. **Definitions Input** Channel and region come from the order, not the customer (there are differences on 4,861 orders). Only `completed` and `shipped` orders count as revenue. Duplicate customers are merged with a fixed rule, so repeat buyers aren't split across duplicate IDs.
 
-**Part 2: Advisory Document**
+### Part 2: Advisory Document
 1. **Set the brief before drafting.** I fixed the three architecture options, the requirement to rule one out, the 800–1,200 word limit, and the project findings it had to use (PII, `unknown` customers, the `is_recognised` caveat). This stopped the draft from being a generic RAG explainer.
 2. **Reviewed and edited before approval.** I read the full text before merging, removed the draft status label, and added authorship. In a final proofread I approved removing references to trial parts ("Part 1"), because a client's Head of Data wouldn't know what they mean. I also fixed the header so it displays properly on GitHub, and checked the word count after every change (final: 1,196).
 3. **AI self-correction, recorded as such.** Claude's own check of the figures caught two errors in its draft: a wrong range for unknown-customer revenue (2–3%, actually 1.4–3.6%) and a wrong "last quarter" example. I logged these as AI catches rather than claiming them.
 
-**Part 3: AI Reflections**
+### Part 3: AI Reflections
 1. **Rejected AI-written reflection text.** Claude first put draft reflection wording straight into this file. I had it removed, and asked for drafts to be shown in the chat only, so that everything here is text I've reviewed or written. I rewrote "One Thing That Surprised Me" in my own words.
 2. **Overrode the AI's time estimates.** Claude reconstructed times from git timestamps, which missed both my setup on earlier days and the time spent writing the detailed Part 1 prompt. I replaced them with my own estimates, which show that block 1 overran. I would rather report that than understate it.
 3. **Extended the log.** I asked for every prompt to be quoted in full rather than summarised, so a reviewer can see exactly what I asked for at each step.
 
-### What I Would Do Differently With More Time
+## What I Would Do Differently With More Time
 
-**Part 1: Analytics engineering build** 
+### Part 1: Analytics engineering build
 I would investigate the 422 stale `processing` orders with the client, since recognised revenue is understated if they were actually fulfilled. I would also get order history from before October 2025, so the early repeat share isn't distorted by where the data starts, and add product cost history (a dbt snapshot) so margin uses the cost at the time of sale. I would add `dim_customers` and `dim_products` as planned, fill in zeros on the Q1 grid, model `raw_events` to check purchases against orders, and add freshness checks, CI and semantic-layer metric definitions. On time: setup and profiling took about 2h 50m–3h 50m against 45 minutes planned. The brief invites candidates to email so the clock can be paused for infrastructure problems, and I should have done that during the `.venv` problems instead of absorbing the time.
 
-**Part 2: Responsible AI document** 
+### Part 2: Responsible AI document
 I would build a small prototype of the evaluation set, about 10 questions run against the real marts, to test metric routing, clarifying questions and refusals instead of only describing them. I would also apply my own advice to the AI agent that built this project. With real data, Claude Code would work through a least-privilege service account rather than my Owner login, with a query cost limit. Emails would be hashed and names dropped in staging, so the agent never sees row-level PII. The repository would be private, merges would need my review, and unused connected tools would be disabled.
 
-### One Thing That Surprised Me
+## One Thing That Surprised Me
 
 How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). It also flagged, without being asked, how heavily the dataset's start date distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which reads like steady retention gains, but largely reflects order history beginning on 08-10-2025, so earlier buyers are classed as "new" on their first recorded order. That shaped Part 2: an accurate number can still mislead decision-makers if it appears without its caveats.
-
-**Advisory document:**
-
-With more time, I would build a small working prototype of the evaluation set—running roughly 10 test questions against the real mart outputs—to test metric routing, clarification prompts and refusal behaviour empirically rather than relying solely on a written evaluation framework.
-
-## Trade-offs
-
-**Setup overran:** Setup and profiling took about 2h 50m against the 45 minutes planned. Around 1h 30m went on environment setup on earlier days (the initial `.venv` needed several attempts, plus setting up Claude Code and the BigQuery connection). The rest went on profiling the tables myself and writing the detailed Part 1 prompt, which took the longest of any single step. This brought the total close to the 5-hour cap. To keep the later blocks short, I cut scope: `raw_events` was left out; the marts were kept to two fact tables and three reports, with no separate `dim_customers` or `dim_products`; review was done inside the build and advisory steps rather than as its own block; and the evaluation set stayed a written framework rather than a working prototype. The detailed prompt meant the modelling rules were settled once, up front, and the dbt build itself then took about 22 minutes.
-
-## One Thing That Surprised Me
-How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 08-10-2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
-
-## What Claude Code Had Access To
-| Access | How | What Claude Code used it for | What it would have allowed |
-|---|---|---|---|
-| Google Cloud / BigQuery | My personal gcloud login. On the trial project I hold roles/owner | Reading the raw tables, profiling queries, creating 11 views and tables in trial_dev | Anything on the project: reading every dataset, deleting tables, changing IAM, running up costs. My login also sees 4 projects, not just this one. |
-| dbt | ~/.dbt/profiles.yml with OAuth through my login | dbt build into trial_dev | The same Owner rights. maximum_bytes_billed is unset, so no query has a cost limit. |
-| The repository is PUBLIC | - | Submission.md and the advisory hold aggregate figures (revenue by region, channel and category; margins), the project ID and my name | Anyone can read them. |
-| Local Machine | A shell with network access, running in auto mode, so commands ran without me approving each one | Repo files, .venv, reading profiles.yml | Home directory, including the Google credentials file at ~/.config/gcloud/application_default_credentials.json. |
-| Personal data in the data itself | raw_customers.email, first_name, last_name | Counting duplicate emails and checking names matched. Only counts came back, never the actual names or emails. | Any query that selected those columns would have sent real personal data to Anthropic as the model provider. |
-| What reached Anthropic | Everything in the context | Schemas, aggregate results, 5 sample order_ids, file contents, inputted prompts | - |
-| Connected tools that weren't used | Google Drive, Docs, Sheets and Slides, Claude artifacts and Docs | Not used | Reading and writing my Google files. |
-| Claude Code memory | ~/.claude/.../memory/ | Two notes about my preferences, with no data | These persist into future sessions. |
-
-## What Might Be Done Differently With Real Data
-1. **Service Account:** Would have created an account with limited access to the raw data, and another for the dev dataset (`trial_dev`).
-2. **Personal Data In Staging:** Would have hashed emails, and dropped any names in stg_customers.
-3. **Aggregate the data:** Make it so the AI agent can't see row level data.
-4. **Private Repo:** Make it so the repository is not a public one.
-5. **Merges to Repo:** Would not let the AI agent merge with my GitHub repo automatically, and potentially no writing without a second-line review first.
-6. **Remove connected tools that are not needed:** Since this is my repository, my Claude, it wouldn't need the extra tools and risk.
-
