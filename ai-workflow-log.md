@@ -394,6 +394,3 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 | 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). **Update:** another 10mins to review on 08-12-2026| 1h 10m | Time Breakdown; Reflection |
 | **Total** | **5h** | Setup on earlier days; on 07-12-2026, about 13:00–14:00 to ~17:20, and then another 10mins review on 08-12-2026 | **5h** | |
 
----
- 
-# Part 3: AI Workflow Reflection
