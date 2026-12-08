@@ -15,7 +15,7 @@ Setup done before working with Claude Code:
 
 ---
 
-## Step 1: Connection Checks with Claude Code (2026-12-07)
+## Step 1: Connection Checks with Claude Code (07-12-2026)
 
 **Prompt:** "Can you test your ability to connect to the Google cloud project RittmanAnalyticsTrialProject and interact with the trial_ecommerce data before we get started?"
 
@@ -44,7 +44,7 @@ Setup done before working with Claude Code:
 - Ran `dbt compile`. It found nothing to compile because no models exist yet.
 - Committed `dbt_project.yml` (it was untracked before).
 
-## Step 2: Data Quality Review Before Modelling (2026-12-07)
+## Step 2: Data Quality Review Before Modelling (07-12-2026)
 
 **Prompt (summary):** Part 1 of the trial: three business questions for the Head of Commercial (1. revenue and order trend over the last 90 days by channel and region, 2. product category margin, 3. share of revenue from repeat customers each month), plus my own profiling results (row counts, schemas, distinct values). The prompt asked Claude to find data quality risks, grain mismatches, nulls and blanks, orphan or null customer IDs, unclear order statuses, and edge cases for margin and repeat revenue, then ask clarifying questions before proposing any models.
 
@@ -135,7 +135,7 @@ Setup done before working with Claude Code:
 
 Claude's clarifying questions and my answers are recorded in the next step.
 
-## Step 3: Modelling Decisions (2026-12-07)
+## Step 3: Modelling Decisions (07-12-2026)
 
 **Prompt (summary):** I answered Claude's clarifying questions and asked for the decisions to be logged here, then for the staging, intermediate and mart models to be proposed one step at a time.
 
@@ -170,7 +170,7 @@ Claude's clarifying questions and my answers are recorded in the next step.
 ### Known gap: order items with no matching order
 252 order items (on 252 distinct `order_id`s), worth **£53,365.82**, reference orders that don't exist in `raw_orders`. That is about **2.1%** of the £2,497,364.46 total item revenue. These items have no date, channel, region, customer or status, so they are left out of every mart. A `relationships` test on `stg_trial_ecommerce__order_items.order_id` (severity: warn) flags them on every `dbt build`.
 
-## Step 4: Staging Layer (2026-12-07)
+## Step 4: Staging Layer (07-12-2026)
 
 **Prompt (summary):** Write the staging layer, the sources and models YAML, and the `dbt_project.yml` updates as proposed, then run `dbt build` on staging. Keep `raw_events` out of scope.
 
@@ -199,7 +199,7 @@ WARN 252 relationships_stg_trial_ecommerce__order_items_order_id__order_id__ref_
 ```
 Another, harmless, warning lists `intermediate` and `marts` as unused config paths. It goes away once those layers have models.
 
-## Step 5: Intermediate Layer and Reconciliation (2026-12-07)
+## Step 5: Intermediate Layer and Reconciliation (07-12-2026)
 
 **Prompt (summary):** Before building, show the status tests and how NULL `status` is handled, plus the intermediate SQL (how join fan-out is prevented, how the items with no matching order are excluded, and how revenue, cost, margin and `order_number` are calculated). Then build and reconcile.
 
@@ -232,7 +232,7 @@ The build and reconciliation in this step were requested in the first paragraph 
 | Recognised orders / revenue | 4,715 / £1,927,970.92 |
 | `customer_order_type` | new 1,579 · repeat 3,014 · unknown 122 · not_recognised 1,285 |
 
-## Step 6: Marts, Reports and Tests (2026-12-07)
+## Step 6: Marts, Reports and Tests (07-12-2026)
 
 **Prompt (summary):** Build `fct_orders`, `fct_order_items` and one report per question (`rpt_revenue_trend_weekly`, `rpt_category_margin`, `rpt_repeat_revenue_monthly`); write descriptions for a business reader in `schema.yml`; add `unique`, `not_null` and `relationships` tests plus singular tests in `tests/`; run `dbt build` and log catches, edge cases and trade-offs.
 
@@ -296,11 +296,32 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 7. **Repeat share has two denominators.** The headline divides by all recognised revenue, including orders with no customer (1.4–3.6% of revenue a month). `repeat_share_of_identified_revenue` leaves those out.
 8. **Q2 covers the full history**, not the 90-day window, so that small categories have more data behind them. A date filter can be added if the business wants the two windows aligned.
 
+## Part 1 Reflections
+### AI Tools Used
+**Claude Code(Claude Opus 5.5)** 
+Read-only access BigQuery profiling and data quality checks, drafted dbt staging as well as intermediate and mart models, YAML descriptions blurbs and test. Also ran `dbt debug`, `dbt compile` and `dbt build`.
+
+## What AI Generated vs What I Changed
+1. **Orders that don't match anything** Claude found 252 order items (£53,366 worth) whose orders don't exist, and during this process asked what to do with them. I chose for them to be excluded from every mart so revenue reconciles to orders, keeping them visible as they flag a warning on 'relationship' test. The gap of 2.1% was documented, and a silent exclusion would have been invisible to the client, with a hard failure having been a block to every build.
+2. **NULL order status** The build was stopped to review the status tests and the intermediate SQL. Then I confirmed how the NULL-status orders flow through (113 of them), because by design `accepted_values` lets NULLs through. They showed as `unconfirmed`, and any *new* status value would fail the `not_null` test on `order_status_group` instead of being silently grouped.
+3. **The reconciliation gate** Before marts were built, I set an expected figure myself  (£2,497,364.46 − £53,365.82 = £2,443,998.64 across 6,000 orders) and asked for an exact match. It matched with a £0.00 difference, which proved the item-to-order join maintained a 1:1 relationship.
+4. **Testing** I tasked that `fct_order_items` should join items to products and orders, so there wasn't a double count for category margin. I asked for further singular tests beyond the usual ones, two which I named total_price = quantity × unit_price`, and the weekly report reconciling to `fct_orders` which were buit alongside 4 others.
+5. **Definitions Input** Channel and region come from the order, not the customer (there are differences on 4,861 orders). Only `completed` and `shipped` orders count as revenue. Duplicate customers are merged with a fixed rule, so repeat buyers aren't split across duplicate IDs.
+
+
+## What I Would Do Differently With More Time
+
+I would investigate the 422 stale `processing` orders with the client, since recognised revenue is understated if they were actually fulfilled. I would also get order history from before October 2025, so the early repeat share isn't distorted by where the data starts, and add product cost history (a dbt snapshot) so margin uses the cost at the time of sale.
+
+## One Thing That Surprised Me
+
+How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). 
+
 ---
 
 # Part 2: AI Advisory
 
-## Step 1: Merge Part 1 and Draft the Advisory Document (2026-12-07)
+## Step 1: Merge Part 1 and Draft the Advisory Document (07-12-2026)
 
 **Prompt (summary):** Merge the Part 1 branch into `main` and confirm the working tree is clean. Then draft an 800–1,200 word advisory document in `docs/` for a technical but non-specialist Head of Data, covering architecture, data handling and governance, and evaluation, with two closing paragraphs for the Head of Commercial. Use real findings from Part 1.
 
@@ -334,7 +355,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 2. Checked every figure against the models. Fixed "unknown customers about 2–3% of monthly revenue" to "roughly 1–4%" (actual range 1.4%–3.6%), and made the same fix in Part 1 Step 6, caveat 7.
 3. Replaced a wrong example ("last quarter is calendar Q1"): asked today, "last quarter" falls after the data ends on 7 April 2026, which is the real reason to ask for clarification.
 
-## Step 2: Final Review and Merge (2026-12-07)
+## Step 2: Final Review and Merge (07-12-2026)
 
 **Prompt (summary):** Final review of `part-2-advisory` before merging: show the full advisory text and confirm the word count, move the reflection sections so they cover both parts, then merge into `main` after approval and verify.
 
@@ -359,7 +380,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 
 **Edits made:**
 1. Removed the line "**Status:** Draft for review" from the header.
-2. Added "**Author:** Robin Dublon" and "**Date:** 2026-12-07" to the header.
+2. Added "**Author:** Robin Dublon" and "**Date:** 07-12-2026" to the header.
 
 **Merge:** `part-2-advisory` was merged into `main` through a pull request, and `git status` and `git log -n 3 --oneline` were checked on `main` afterwards.
 
@@ -383,39 +404,50 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 
 | Block | Planned | Recorded window | Approx. time | Sections in this file |
 |---|---|---|---|---|
-| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 2026-12-06, 23:33–23:37. **Profiling and the initial prompt (2026-12-07):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | ~2h 50m–3h 50m (my estimate: ~1h 30m setup + ~1h 20m–2h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
+| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 2026-12-06, 23:33–23:37. **Profiling and the initial prompt (2026-12-07):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | ~1h 50m (30m setup + 1h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
 | 2. Core dbt Build & Tests | 1h 45m | 15:22–15:44: decisions logged 15:28, staging built 15:32, intermediate built 15:41, marts and tests built 15:44. | ~22m | Part 1 Steps 3–6 |
 | 3. Metrics-Layer AI Advisory | 1h 15m | 16:02–16:40: draft committed 16:04, approved and merged 16:40. | ~38m (includes my review) | Part 2 Steps 1–2 |
 | 4. Critical Review & Hardening | 40m | Interleaved with blocks 2 and 3: the pre-build SQL and test review (15:32–15:41), the reconciliation gate (15:44), the figure checks and fixes in the advisory (16:04), and the advisory review (16:04–16:40). | Within blocks 2–3 | Part 1 Steps 5–6; Part 2 Steps 1–2 |
-| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). | ~58m | Time Breakdown; Reflection |
-| **Total** | **5h** | Setup on earlier days; on 2026-12-07, about 13:00–14:00 to ~17:20 | **~4h 50m–5h 50m** | |
+| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). **Update** Another 10mins to review on 08-12-2026| ~58m | Time Breakdown; Reflection |
+| **Total** | **5h** | Setup on earlier days; on 2026-12-07, about 13:00–14:00 to ~17:20, and then another 10mins review on 08-12-2026 | **5h** | |
 
 ---
-
+ 
 # Reflection
 
-## AI Tools Used
-**Claude Code (Claude Opus 5.5):**
+### AI Tools Used
+**Claude Code(Claude Opus 5.5)** 
+drafting the advisory document, then checking every figure in it against the dbt models.
 
-In the terminal, connected to my repository and BigQuery via my own `gcloud` login. Used for running read-only BigQuery profiling queries, drafting dbt staging, intermediate and mart models, YAML descriptions and tests, running `dbt debug`, `dbt compile` and `dbt build`, managing git commits, pull requests and merges, maintaining the project log, and drafting the Part 2 advisory document.
+### What AI Generated vs What I Changed
+**Part 1: Analytics Engineering**
+1. **Orders that don't match anything** Claude found 252 order items (£53,366 worth) whose orders don't exist, and during this process asked what to do with them. I chose for them to be excluded from every mart so revenue reconciles to orders, keeping them visible as they flag a warning on 'relationship' test. The gap of 2.1% was documented, and a silent exclusion would have been invisible to the client, with a hard failure having been a block to every build.
+2. **NULL order status** The build was stopped to review the status tests and the intermediate SQL. Then I confirmed how the NULL-status orders flow through (113 of them), because by design `accepted_values` lets NULLs through. They showed as `unconfirmed`, and any *new* status value would fail the `not_null` test on `order_status_group` instead of being silently grouped.
+3. **The reconciliation gate** Before marts were built, I set an expected figure myself  (£2,497,364.46 − £53,365.82 = £2,443,998.64 across 6,000 orders) and asked for an exact match. It matched with a £0.00 difference, which proved the item-to-order join maintained a 1:1 relationship.
+4. **Testing** I tasked that `fct_order_items` should join items to products and orders, so there wasn't a double count for category margin. I asked for further singular tests beyond the usual ones, two which I named total_price = quantity × unit_price`, and the weekly report reconciling to `fct_orders` which were buit alongside 4 others.
+5. **Definitions Input** Channel and region come from the order, not the customer (there are differences on 4,861 orders). Only `completed` and `shipped` orders count as revenue. Duplicate customers are merged with a fixed rule, so repeat buyers aren't split across duplicate IDs.
 
-**BigQuery console & local `.venv` / CLI:**
+**Part 2: Advisory Document**
+1. **Set the brief before drafting.** I fixed the three architecture options, the requirement to rule one out, the 800–1,200 word limit, and the project findings it had to use (PII, `unknown` customers, the `is_recognised` caveat). This stopped the draft from being a generic RAG explainer.
+2. **Reviewed and edited before approval.** I read the full text before merging, removed the draft status label, and added authorship. In a final proofread I approved removing references to trial parts ("Part 1"), because a client's Head of Data wouldn't know what they mean. I also fixed the header so it displays properly on GitHub, and checked the word count after every change (final: 1,196).
+3. **AI self-correction, recorded as such.** Claude's own check of the figures caught two errors in its draft: a wrong range for unknown-customer revenue (2–3%, actually 1.4–3.6%) and a wrong "last quarter" example. I logged these as AI catches rather than claiming them.
 
-Used for initial table profiling (row counts, schemas and distinct values), environment setup and direct verification.
+**Part 3: AI Reflections**
+1. **Rejected AI-written reflection text.** Claude first put draft reflection wording straight into this file. I had it removed, and asked for drafts to be shown in the chat only, so that everything here is text I've reviewed or written. I rewrote "One Thing That Surprised Me" in my own words.
+2. **Overrode the AI's time estimates.** Claude reconstructed times from git timestamps, which missed both my setup on earlier days and the time spent writing the detailed Part 1 prompt. I replaced them with my own estimates, which show that block 1 overran. I would rather report that than understate it.
+3. **Extended the log.** I asked for every prompt to be quoted in full rather than summarised, so a reviewer can see exactly what I asked for at each step.
 
-## What AI Generated vs What I Changed
-**AI generated:**
+### What I Would Do Differently With More Time
 
-Extra BigQuery data quality checks, risk and ambiguity lists, initial dbt SQL and YAML across staging, intermediate and mart models plus singular tests, and first drafts of the advisory document and session notes.
+**Part 1: Analytics engineering build** 
+I would investigate the 422 stale `processing` orders with the client, since recognised revenue is understated if they were actually fulfilled. I would also get order history from before October 2025, so the early repeat share isn't distorted by where the data starts, and add product cost history (a dbt snapshot) so margin uses the cost at the time of sale. I would add `dim_customers` and `dim_products` as planned, fill in zeros on the Q1 grid, model `raw_events` to check purchases against orders, and add freshness checks, CI and semantic-layer metric definitions. On time: setup and profiling took about 2h 50m–3h 50m against 45 minutes planned. The brief invites candidates to email so the clock can be paused for infrastructure problems, and I should have done that during the `.venv` problems instead of absorbing the time.
 
-**What I decided, steered and changed:**
+**Part 2: Responsible AI document** 
+I would build a small prototype of the evaluation set, about 10 questions run against the real marts, to test metric routing, clarifying questions and refusals instead of only describing them. I would also apply my own advice to the AI agent that built this project. With real data, Claude Code would work through a least-privilege service account rather than my Owner login, with a query cost limit. Emails would be hashed and names dropped in staging, so the agent never sees row-level PII. The repository would be private, merges would need my review, and unused connected tools would be disabled.
 
-I did not make manual line-by-line edits to the generated SQL after inspecting it, because the logic, grain handling, and reconciliation checks matched the rules I set. My active input came through setting the business definitions upfront, requiring pre-build SQL and test inspection, enforcing a penny-exact reconciliation check before building marts, cutting scope (raw_events) to protect time, and reviewing the Part 2 advisory document and reflection sections before merging into main.
+### One Thing That Surprised Me
 
-## What I Would Do Differently With More Time
-**Analytics engineering build:**
-
-With more time, I would investigate the 422 stale `processing` orders with the client, obtain pre-October 2025 order history so early repeat-revenue share is not left-censored, add historical product cost tracking (such as a dbt snapshot) rather than relying only on current unit cost, model `raw_events` to cross-check purchase events against orders, and add source freshness checks, CI build automation and semantic-layer metric definitions.
+How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). It also flagged, without being asked, how heavily the dataset's start date distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which reads like steady retention gains, but largely reflects order history beginning on 8 October 2025, so earlier buyers are classed as "new" on their first recorded order. That shaped Part 2: an accurate number can still mislead decision-makers if it appears without its caveats.
 
 **Advisory document:**
 
@@ -423,7 +455,7 @@ With more time, I would build a small working prototype of the evaluation set—
 
 ## Trade-offs
 
-**Setup overran:** Setup and profiling took about 2h 50m–3h 50m against the 45 minutes planned. Around 1h 30m went on environment setup on earlier days (the initial `.venv` needed several attempts, plus setting up Claude Code and the BigQuery connection). The rest went on profiling the tables myself and writing the detailed Part 1 prompt, which took the longest of any single step. This brought the total close to, and possibly over, the 5-hour cap. To keep the later blocks short, I cut scope: `raw_events` was left out; the marts were kept to two fact tables and three reports, with no separate `dim_customers` or `dim_products`; review was done inside the build and advisory steps rather than as its own block; and the evaluation set stayed a written framework rather than a working prototype. The detailed prompt meant the modelling rules were settled once, up front, and the dbt build itself then took about 22 minutes.
+**Setup overran:** Setup and profiling took about 2h 50m against the 45 minutes planned. Around 1h 30m went on environment setup on earlier days (the initial `.venv` needed several attempts, plus setting up Claude Code and the BigQuery connection). The rest went on profiling the tables myself and writing the detailed Part 1 prompt, which took the longest of any single step. This brought the total close to the 5-hour cap. To keep the later blocks short, I cut scope: `raw_events` was left out; the marts were kept to two fact tables and three reports, with no separate `dim_customers` or `dim_products`; review was done inside the build and advisory steps rather than as its own block; and the evaluation set stayed a written framework rather than a working prototype. The detailed prompt meant the modelling rules were settled once, up front, and the dbt build itself then took about 22 minutes.
 
 ## One Thing That Surprised Me
 How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 8 October 2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
