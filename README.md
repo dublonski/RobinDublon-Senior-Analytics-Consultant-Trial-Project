@@ -4,8 +4,6 @@ Trial project for the Senior Analytics Consultant role at Rittman Analytics (202
 
 This repository contains an analytics engineering build on a synthetic e-commerce dataset in BigQuery, a responsible-AI advisory document, and a reflection on how AI tools were used during the work.
 
-> **Status:** Work in progress. The structure below describes what the repository will contain when complete.
-
 ---
 
 ## Scenario
