@@ -383,11 +383,11 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 
 | Block | Planned | Recorded window | Approx. time | Sections in this file |
 |---|---|---|---|---|
-| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 2026-12-06, 23:33–23:37. **Profiling and the initial prompt (2026-12-07):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | ~1h 50m (30m setup + 1h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
+| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 2026-12-06, 23:33–23:37. **Profiling and the initial prompt (2026-12-07):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | 2h 50m (1h 30m setup + 1h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
 | 2. Core dbt Build & Tests | 1h 45m | 15:22–15:44: decisions logged 15:28, staging built 15:32, intermediate built 15:41, marts and tests built 15:44. | ~22m | Part 1 Steps 3–6 |
 | 3. Metrics-Layer AI Advisory | 1h 15m | 16:02–16:40: draft committed 16:04, approved and merged 16:40. | ~38m (includes my review) | Part 2 Steps 1–2 |
 | 4. Critical Review & Hardening | 40m | Interleaved with blocks 2 and 3: the pre-build SQL and test review (15:32–15:41), the reconciliation gate (15:44), the figure checks and fixes in the advisory (16:04), and the advisory review (16:04–16:40). | Within blocks 2–3 | Part 1 Steps 5–6; Part 2 Steps 1–2 |
-| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). **Update** Another 10mins to review on 08-12-2026| ~58m | Time Breakdown; Reflection |
+| 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). **Update** Another 10mins to review on 08-12-2026| 1h 10m | Time Breakdown; Reflection |
 | **Total** | **5h** | Setup on earlier days; on 2026-12-07, about 13:00–14:00 to ~17:20, and then another 10mins review on 08-12-2026 | **5h** | |
 
 ---
