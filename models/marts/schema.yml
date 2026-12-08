@@ -48,7 +48,7 @@ models:
           new = the customer's first recognised order; repeat = a recognised order from a customer
           with an earlier recognised order; unknown = a recognised order with no customer;
           not_recognised = a cancelled, refunded or unconfirmed order. History starts on
-          2025-10-08, so customers who bought before then show as 'new' on their first order in the data.
+          08-10-2025, so customers who bought before then show as 'new' on their first order in the data.
         data_tests:
           - not_null
           - accepted_values:
@@ -132,7 +132,7 @@ models:
   - name: rpt_revenue_trend_weekly
     description: >
       Answers Q1: recognised (completed or shipped) revenue and order volume per week, by order
-      channel and region, for the 90 days ending 2026-04-07 (the latest order date). Change the
+      channel and region, for the 90 days ending 07-04-2026 (the latest order date). Change the
       window with the vars analysis_end_date and analysis_window_days. Weeks start on Monday; the
       first and last weeks are partial, and days_in_window shows how many of their days fall inside
       the window. Combinations with no orders in a week have no row, so read a missing row as zero.
@@ -161,7 +161,7 @@ models:
   - name: rpt_category_margin
     description: >
       Answers Q2: revenue, product cost and margin by product category for recognised (completed or
-      shipped) items across the full history (8 Oct 2025 to 7 Apr 2026). margin_rank 1 = the most
+      shipped) items across the full history (08-10-2025 to 07-04-2026). margin_rank 1 = the most
       margin in £. Margin = price paid minus current product cost; shipping, discounts, returns and
       cost history are not available.
     columns:

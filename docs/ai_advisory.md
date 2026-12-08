@@ -3,7 +3,7 @@
 **For:** Head of Data (with a closing note for the Head of Commercial)\
 **Based on:** the dbt build on `rittmananalyticstrialproject` (BigQuery, EU)\
 **Author:** Robin Dublon\
-**Date:** 2026-12-07
+**Date:** 07-12-2026
 
 ## Summary
 
@@ -25,7 +25,7 @@ So the definitions should live in one place. The models already built (`fct_orde
 
 The assistant's job is then narrow:
 1. Map the question to metrics, dimensions, filters and a time range.
-2. Ask a clarifying question if the request is ambiguous (asked today, "last quarter" falls after the data ends on 7 April 2026).
+2. Ask a clarifying question if the request is ambiguous (asked today, "last quarter" falls after the data ends on 07-04-2026).
 3. Send a structured request to the semantic layer, which generates and runs the SQL.
 4. Return the number together with the definition used and any standing caveats.
 

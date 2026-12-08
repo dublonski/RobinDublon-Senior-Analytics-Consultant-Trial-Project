@@ -1,5 +1,5 @@
 -- Q2: revenue, cost and product margin by product category, for recognised (completed or shipped)
--- order items across the full history (2025-10-08 to 2026-04-07).
+-- order items across the full history (08-10-2025 to 07-04-2026).
 -- Grain: one row per product_category. 'Uncategorised' = products with a NULL or blank category.
 -- Margin = price actually paid minus quantity * current product cost. Shipping, discounts,
 -- returns and cost history are not in the source data.
