@@ -395,8 +395,12 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 # Reflection
 
 ### AI Tools Used
-**Claude Code(Claude Opus 5.5)** 
-drafting the advisory document, then checking every figure in it against the dbt models.
+**Claude Code (Claude Opus 5.5)** 
+ In the terminal, connected to my repository and to BigQuery through my own `gcloud` login. Used across all three parts:
+- **Part 1:** read-only BigQuery profiling and data quality checks, drafting the dbt staging, intermediate and mart models, YAML descriptions and tests, and running `dbt debug`, `dbt compile` and `dbt build`.
+- **Part 2:** drafting the advisory document, then checking every figure in it against the dbt models.
+- **Part 3:** keeping the workflow log in this file, proofreading, and git work (commits, pull requests, merges).
+
 
 ### What AI Generated vs What I Changed
 **Part 1: Analytics Engineering**
