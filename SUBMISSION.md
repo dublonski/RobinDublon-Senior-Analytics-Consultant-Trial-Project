@@ -296,27 +296,6 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 7. **Repeat share has two denominators.** The headline divides by all recognised revenue, including orders with no customer (1.4–3.6% of revenue a month). `repeat_share_of_identified_revenue` leaves those out.
 8. **Q2 covers the full history**, not the 90-day window, so that small categories have more data behind them. A date filter can be added if the business wants the two windows aligned.
 
-## Part 1 Reflections
-### AI Tools Used
-**Claude Code(Claude Opus 5.5)** 
-Read-only access BigQuery profiling and data quality checks, drafted dbt staging as well as intermediate and mart models, YAML descriptions blurbs and test. Also ran `dbt debug`, `dbt compile` and `dbt build`.
-
-## What AI Generated vs What I Changed
-1. **Orders that don't match anything** Claude found 252 order items (£53,366 worth) whose orders don't exist, and during this process asked what to do with them. I chose for them to be excluded from every mart so revenue reconciles to orders, keeping them visible as they flag a warning on 'relationship' test. The gap of 2.1% was documented, and a silent exclusion would have been invisible to the client, with a hard failure having been a block to every build.
-2. **NULL order status** The build was stopped to review the status tests and the intermediate SQL. Then I confirmed how the NULL-status orders flow through (113 of them), because by design `accepted_values` lets NULLs through. They showed as `unconfirmed`, and any *new* status value would fail the `not_null` test on `order_status_group` instead of being silently grouped.
-3. **The reconciliation gate** Before marts were built, I set an expected figure myself  (£2,497,364.46 − £53,365.82 = £2,443,998.64 across 6,000 orders) and asked for an exact match. It matched with a £0.00 difference, which proved the item-to-order join maintained a 1:1 relationship.
-4. **Testing** I tasked that `fct_order_items` should join items to products and orders, so there wasn't a double count for category margin. I asked for further singular tests beyond the usual ones, two which I named total_price = quantity × unit_price`, and the weekly report reconciling to `fct_orders` which were buit alongside 4 others.
-5. **Definitions Input** Channel and region come from the order, not the customer (there are differences on 4,861 orders). Only `completed` and `shipped` orders count as revenue. Duplicate customers are merged with a fixed rule, so repeat buyers aren't split across duplicate IDs.
-
-
-## What I Would Do Differently With More Time
-
-I would investigate the 422 stale `processing` orders with the client, since recognised revenue is understated if they were actually fulfilled. I would also get order history from before October 2025, so the early repeat share isn't distorted by where the data starts, and add product cost history (a dbt snapshot) so margin uses the cost at the time of sale.
-
-## One Thing That Surprised Me
-
-How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). 
-
 ---
 
 # Part 2: AI Advisory
