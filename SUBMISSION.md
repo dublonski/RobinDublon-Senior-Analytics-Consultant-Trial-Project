@@ -41,6 +41,8 @@ I would investigate the 422 stale `processing` orders with the client, since rec
 ### Part 2: Responsible AI document
 I would build a small prototype of the evaluation set, about 10 questions run against the real marts, to test metric routing, clarifying questions and refusals instead of only describing them. I would also apply my own advice to the AI agent that built this project. With real data, Claude Code would work through a least-privilege service account rather than my Owner login, with a query cost limit. Emails would be hashed and names dropped in staging, so the agent never sees row-level PII. The repository would be private, merges would need my review, and unused connected tools would be disabled.
 
+See [time breakdown](docs/ai_workflow_log.md#time-breakdown) for breakdown of time utilised and planning.
+
 ## One Thing That Surprised Me
 
 How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). It also flagged, without being asked, how heavily the dataset's start date distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which reads like steady retention gains, but largely reflects order history beginning on 08-10-2025, so earlier buyers are classed as "new" on their first recorded order. That shaped Part 2: an accurate number can still mislead decision-makers if it appears without its caveats.
