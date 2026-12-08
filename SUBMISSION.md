@@ -395,6 +395,7 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 # Reflection
 
 ## AI Tools Used
+
 ### Claude Code (Claude Opus 5.5) 
  In the terminal, connected to my repository and to BigQuery through my own `gcloud` login. Used across all three parts:
 - **Part 1:** read-only BigQuery profiling and data quality checks, drafting the dbt staging, intermediate and mart models, YAML descriptions and tests, and running `dbt debug`, `dbt compile` and `dbt build`.
@@ -403,6 +404,7 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 
 
 ## What AI Generated vs What I Changed
+
 ### Part 1: Analytics Engineering
 1. **Orders that don't match anything** Claude found 252 order items (£53,366 worth) whose orders don't exist, and during this process asked what to do with them. I chose for them to be excluded from every mart so revenue reconciles to orders, keeping them visible as they flag a warning on 'relationship' test. The gap of 2.1% was documented, and a silent exclusion would have been invisible to the client, with a hard failure having been a block to every build.
 2. **NULL order status** The build was stopped to review the status tests and the intermediate SQL. Then I confirmed how the NULL-status orders flow through (113 of them), because by design `accepted_values` lets NULLs through. They showed as `unconfirmed`, and any *new* status value would fail the `not_null` test on `order_status_group` instead of being silently grouped.
