@@ -126,7 +126,7 @@ Setup done before working with Claude Code:
 | Order `channel` / `region` | No NULLs; 7 channels, 8 UK regions |
 | Order region different from the customer's region | 4,861 orders |
 | Currency | GBP only |
-| Order date range | 2025-10-08 to **2026-04-07** (the data stops about 8 months before this submission, December 2026) |
+| Order date range | 08-10-2025 to **07-04-2026** (the data stops about 8 months before this submission, December 2026) |
 | Orders in the last 90 days, counted back from the latest order date | 2,987 |
 | `processing` orders more than 14 days older than the latest order | 422 of 455 |
 | Customers with no orders | 311 |
@@ -158,7 +158,7 @@ Claude's clarifying questions and my answers are recorded in the next step.
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Order status | `completed` and `shipped` count towards revenue and order volume. `cancelled` and `refunded` are excluded from revenue and volume (they can be tracked separately). `processing` and NULL are grouped as `unconfirmed` and excluded from recognised revenue. |
-| 2 | 90-day window | Ends on the latest order date (`2026-04-07`) by default, set by a dbt `var` so it can be changed. |
+| 2 | 90-day window | Ends on the latest order date (07-04-2026) by default, set by a dbt `var` so it can be changed. |
 | 3 | Q1 channel and region | Use the order's `channel` and `region`, not the customer's `acquisition_channel` and `region`. NULLs and blanks become `unknown`. |
 | 4 | Order items with no matching order | Excluded from the core revenue and margin marts so the figures reconcile to orders. A dbt test flags these `order_id`s. |
 | 5 | Duplicate customers | Merged by `LOWER(TRIM(email))`, with a fixed rule for choosing the single `customer_id` that represents each email. |
@@ -267,7 +267,7 @@ The build and reconciliation in this step were requested in the first paragraph 
 
 ### Headline results
 
-**Q1: last 90 days (2026-01-08 to 2026-04-07).** 2,354 recognised orders, £1,001,328 revenue. Full weeks run at about 160–204 orders and £67k–£88k. By channel: organic search £272k, paid search £201k, email £196k, social £159k, direct £96k, referral £45k, affiliate £33k. By region: London £288k, ahead of the South East at £177k; Wales is smallest at £32k.
+**Q1: last 90 days (08-01-2026 to 07-04-2026).** 2,354 recognised orders, £1,001,328 revenue. Full weeks run at about 160–204 orders and £67k–£88k. By channel: organic search £272k, paid search £201k, email £196k, social £159k, direct £96k, referral £45k, affiliate £33k. By region: London £288k, ahead of the South East at £177k; Wales is smallest at £32k.
 
 **Q2: category margin (recognised items, full history).**
 
@@ -287,9 +287,9 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 **Q3: repeat share of recognised revenue by month.** Oct 15.6%*, Nov 46.5%, Dec 62.1%, Jan 74.9%, Feb 78.0%, Mar 85.4%, Apr 89.4%* (*partial month).
 
 ### Catches, edge cases and trade-offs
-1. **The rising repeat share is largely caused by where the data starts.** History begins on 2025-10-08, so anyone who bought before then shows as "new" on their first order in the data. The early months therefore understate repeat revenue, and the share is bound to climb as the history builds up. The trend shouldn't be read as better retention without data from before October. The months from January onwards (75–85%) are the more reliable range. The model flags `is_first_month_of_history`.
+1. **The rising repeat share is largely caused by where the data starts.** History begins on 08-10-2025, so anyone who bought before then shows as "new" on their first order in the data. The early months therefore understate repeat revenue, and the share is bound to climb as the history builds up. The trend shouldn't be read as better retention without data from before October. The months from January onwards (75–85%) are the more reliable range. The model flags `is_first_month_of_history`.
 2. **The Q1 breakdown is too thin at week × channel × region.** The report has 606 rows with a median of 3 orders each, and 258 rows have 2 orders or fewer. The grain was kept so it can be sliced flexibly, but trends should be read by channel *or* by region, or at a monthly grain for channel × region. Combinations with no orders in a week have no row rather than a zero; filling in zeros was left out to save time.
-3. **Partial weeks:** the window starts on a Thursday (2026-01-08) and ends on a Tuesday (2026-04-07), so the first week has 4 days in the window and the last has 2. Use `days_in_window` before comparing week totals.
+3. **Partial weeks:** the window starts on a Thursday (08-01-2026) and ends on a Tuesday (07-04-2026), so the first week has 4 days in the window and the last has 2. Use `days_in_window` before comparing week totals.
 4. **About a fifth of order value isn't recognised.** Cancelled, refunded and unconfirmed orders total about £516k against £1.93m recognised. In particular, 422 `processing` orders are more than 14 days old, which suggests their status was never updated. If they are really fulfilled, recognised revenue is understated. This is worth raising with the client.
 5. **Margin is product margin only:** price paid minus *current* product cost. Shipping, discounts, returns and cost history aren't in the source. Three recognised items were sold below cost (−£7.64 in total), and are kept.
 6. **Channel and region come from the order.** They differ from the customer's home region on 4,861 orders, so these figures don't match a customer-based view.
@@ -332,7 +332,7 @@ Beauty and Accessories bring in 44% of margin. Electronics is the weakest: mid-t
 **Review edits by Claude before handing over:**
 1. Cut the first draft from 1,309 to 1,192 words (shorter summary and architecture paragraphs, merged provider and logging bullets, removed a duplicate caveat-coverage metric).
 2. Checked every figure against the models. Fixed "unknown customers about 2–3% of monthly revenue" to "roughly 1–4%" (actual range 1.4%–3.6%), and made the same fix in Part 1 Step 6, caveat 7.
-3. Replaced a wrong example ("last quarter is calendar Q1"): asked today, "last quarter" falls after the data ends on 7 April 2026, which is the real reason to ask for clarification.
+3. Replaced a wrong example ("last quarter is calendar Q1"): asked today, "last quarter" falls after the data ends on 07-04-2026, which is the real reason to ask for clarification.
 
 ## Step 2: Final Review and Merge (07-12-2026)
 
@@ -383,12 +383,12 @@ Times come from git commit and `dbt` log timestamps (UTC). They show when work w
 
 | Block | Planned | Recorded window | Approx. time | Sections in this file |
 |---|---|---|---|---|
-| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 2026-12-06, 23:33–23:37. **Profiling and the initial prompt (2026-12-07):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | 2h 50m (1h 30m setup + 1h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
+| 1. Setup & Data Profiling | 45m | **Setup (earlier days):** the environment, including several attempts at the initial `.venv`, setting up Claude Code and connecting to BigQuery; notes committed 06-12-2026, 23:33–23:37. **Profiling and the initial prompt (07-12-2026):** from about 13:00–14:00, profiling the tables myself and writing the detailed Part 1 prompt, alongside the connection checks (`dbt debug` at 15:19). The data quality review was logged at 15:22. | 2h 50m (1h 30m setup + 1h 20m profiling and the initial prompt) | Initial Setup Notes; Part 1 Steps 1–2 |
 | 2. Core dbt Build & Tests | 1h 45m | 15:22–15:44: decisions logged 15:28, staging built 15:32, intermediate built 15:41, marts and tests built 15:44. | ~22m | Part 1 Steps 3–6 |
 | 3. Metrics-Layer AI Advisory | 1h 15m | 16:02–16:40: draft committed 16:04, approved and merged 16:40. | ~38m (includes my review) | Part 2 Steps 1–2 |
 | 4. Critical Review & Hardening | 40m | Interleaved with blocks 2 and 3: the pre-build SQL and test review (15:32–15:41), the reconciliation gate (15:44), the figure checks and fixes in the advisory (16:04), and the advisory review (16:04–16:40). | Within blocks 2–3 | Part 1 Steps 5–6; Part 2 Steps 1–2 |
 | 5. SUBMISSION.md & Final Wrap | 35m | 15:44–16:02 (full prompts, setup notes, Part headings), then 16:40–~17:20 (reflection, time breakdown and the final repo checks). **Update** Another 10mins to review on 08-12-2026| 1h 10m | Time Breakdown; Reflection |
-| **Total** | **5h** | Setup on earlier days; on 2026-12-07, about 13:00–14:00 to ~17:20, and then another 10mins review on 08-12-2026 | **5h** | |
+| **Total** | **5h** | Setup on earlier days; on 07-12-2026, about 13:00–14:00 to ~17:20, and then another 10mins review on 08-12-2026 | **5h** | |
 
 ---
  
@@ -426,7 +426,7 @@ I would build a small prototype of the evaluation set, about 10 questions run ag
 
 ### One Thing That Surprised Me
 
-How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). It also flagged, without being asked, how heavily the dataset's start date distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which reads like steady retention gains, but largely reflects order history beginning on 8 October 2025, so earlier buyers are classed as "new" on their first recorded order. That shaped Part 2: an accurate number can still mislead decision-makers if it appears without its caveats.
+How well the AI checked my own work, not just its own. Before writing any SQL, it ran checks my profiling hadn't covered. It found 252 order items worth £53,366 with no matching order, and it corrected two of my own readings: the "blank" order statuses were actually NULL, and the "blank region" customer rows I reported don't exist (the 21 blanks were in `acquisition_channel`). It also flagged, without being asked, how heavily the dataset's start date distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which reads like steady retention gains, but largely reflects order history beginning on 08-10-2025, so earlier buyers are classed as "new" on their first recorded order. That shaped Part 2: an accurate number can still mislead decision-makers if it appears without its caveats.
 
 **Advisory document:**
 
@@ -437,7 +437,7 @@ With more time, I would build a small working prototype of the evaluation set—
 **Setup overran:** Setup and profiling took about 2h 50m against the 45 minutes planned. Around 1h 30m went on environment setup on earlier days (the initial `.venv` needed several attempts, plus setting up Claude Code and the BigQuery connection). The rest went on profiling the tables myself and writing the detailed Part 1 prompt, which took the longest of any single step. This brought the total close to the 5-hour cap. To keep the later blocks short, I cut scope: `raw_events` was left out; the marts were kept to two fact tables and three reports, with no separate `dim_customers` or `dim_products`; review was done inside the build and advisory steps rather than as its own block; and the evaluation set stayed a written framework rather than a working prototype. The detailed prompt meant the modelling rules were settled once, up front, and the dbt build itself then took about 22 minutes.
 
 ## One Thing That Surprised Me
-How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 8 October 2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
+How heavily the dataset's starting boundary distorts the retention curve. Repeat-customer revenue share rises from 15.6% in October to 85.4% in March, which initially reads like steady retention gains, yet largely stems from order history beginning on 08-10-2025—meaning repeat buyers whose earlier purchases fell before that date get classified as "new" on their first recorded order. That finding directly shaped Part 2: an accurate number can still misinform decision-makers if it appears without its underlying caveats.
 
 ## What Claude Code Had Access To
 | Access | How | What Claude Code used it for | What it would have allowed |
