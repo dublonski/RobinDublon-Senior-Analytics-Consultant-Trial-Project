@@ -1,5 +1,7 @@
 # Senior Analytics Consultant Trial Project: Submission
 
+This submission follows the four-section reflection structure in Part 3 of the trial brief. The [detailed AI workflow log](docs/ai_workflow_log.md) contains the supporting prompts, modelling decisions, validation results and time breakdown. The client-facing advisory is in [docs/ai_advisory.md](docs/ai_advisory.md).
+
 ## AI Tools Used
 
 ### BigQuery console
@@ -9,27 +11,27 @@
 In the terminal, connected to my repository and to BigQuery through my own `gcloud` login. Used across all three parts:
 **Part 1:** read-only BigQuery profiling and data quality checks, drafting the dbt staging, intermediate and mart models, YAML descriptions and tests, and running `dbt debug`, `dbt compile` and `dbt build`.
 **Part 2:** drafting the advisory document, then checking every figure in it against the dbt models.
-**Part 3:** keeping the workflow log in this file, proofreading, and git work (commits, pull requests, merges).
+**Part 3:** keeping the [workflow log](docs/ai_workflow_log.md), proofreading, and git work (commits, pull requests, merges).
 
 
 ## What AI Generated vs What I Changed
 
 ### Part 1: Analytics Engineering
-1. **Orders that don't match anything.** Claude found 252 order items (£53,366 worth) whose orders don't exist, and during this process asked what to do with them. I chose for them to be excluded from every mart so revenue reconciles to orders, keeping them visible as they flag a warning on a relationships test. The gap of 2.1% was documented, and a silent exclusion would have been invisible to the client, with a hard failure having been a block to every build.
-2. **NULL order status.** The build was stopped to review the status tests and the intermediate SQL. Then I confirmed how the NULL-status orders flow through (113 of them), because by design `accepted_values` lets NULLs through. They showed as `unconfirmed`, and any *new* status value would fail the `not_null` test on `order_status_group` instead of being silently grouped.
-3. **The reconciliation gate.** Before marts were built, I set an expected figure myself (£2,497,364.46 − £53,365.82 = £2,443,998.64 across 6,000 orders) and asked for an exact match. It matched with a £0.00 difference, which proved the item-to-order join didn't fan out or lose any items.
-4. **Testing.** I tasked that `fct_order_items` should join items to products and orders, so there wasn't a double count for category margin. I asked for further singular tests beyond the usual ones, two of which I named (total_price = quantity × unit_price, and the weekly report reconciling to fct_orders`), these were built alongside 4 others.
-5. **Definitions Input.** Channel and region come from the order, not the customer (there are differences on 4,861 orders). Only `completed` and `shipped` orders count as revenue. Duplicate customers are merged with a fixed rule, so repeat buyers aren't split across duplicate IDs.
+- **AI Proposed:** Extra data quality checks, risk/ambiguity questions, dbt staging, intermediate and mart models (`fct_orders`, `fct_order_items`, and the three reporting models), generic/singular tests, and options for handling edge cases—including whether to keep or exclude 252 orphaned order items (£53,366) whose orders do not exist.
+- **What I checked:** I paused before builds to inspect status tests and intermediate SQL (confirming how the 113 NULL-status orders behave since `accepted_values` ignores NULLs by design), verified how `fct_order_items` joins to both products and orders to prevent category-margin double counting, and checked the intermediate reconciliation before building marts.
+- **What I changed/retained:** I retained the clean staging/intermediate/mart structure and join design, and steered/decided key rules: excluding orphaned order items from marts with a warn-level `relationships` test and documented 2.1% gap rather than silent exclusion or hard build failure; requiring an exact reconciliation check (£2,497,364.46 − £53,365.82 = £2,443,998.64 across 6,000 orders with £0.00 variance) before building marts; specifying singular tests including `total_price = quantity × unit_price` and weekly report reconciliation to `fct_orders`; and setting order-level channel/region, `completed`/`shipped` revenue recognition, and canonical email deduplication.
+
+See [Part 1 workflow and validation](docs/ai_workflow_log.md#part-1-data-modelling-dbt-on-bigquery) for the detailed evidence.
 
 ### Part 2: Advisory Document
-1. **Set the brief before drafting.** I fixed the three architecture options, the requirement to rule one out, the 800–1,200 word limit, and the project findings it had to use (PII, `unknown` customers, the `is_recognised` caveat). This stopped the draft from being a generic RAG explainer.
-2. **Reviewed and edited before approval.** I read the full text before merging, removed the draft status label, and added authorship. In a final proofread I approved removing references to trial parts ("Part 1"), because a client's Head of Data wouldn't know what they mean. I also fixed the header so it displays properly on GitHub, and checked the word count after every change (final: 1,196).
-3. **AI self-correction, recorded as such.** Claude's own check of the figures caught two errors in its draft: a wrong range for unknown-customer revenue (2–3%, actually 1.4–3.6%) and a wrong "last quarter" example. I logged these as AI catches rather than claiming them.
+- **AI Proposed:** A draft advisory memo (~1,196 words total, ~1,160 in the body) recommending a governed semantic/metrics layer with structured query generation, supporting RAG for definitions, ruling out fine-tuning, and outlining PII boundaries, redaction, minimum group sizes, pre-go-live approvals, a ~50-question evaluation set, and closing guidance for the Head of Commercial—along with Claude's own figure/example self-corrections (`1.4–3.6%` unknown-customer revenue share and replacing the flawed `"last quarter"` example).
+- **What I checked:** I set the brief upfront (three architecture options, ruling one out, 800–1,200 word limit, and real findings including PII, `unknown` customers, and `is_recognised` caveats), read the full draft, checked word count after edits, and verified that governance and evaluation guidance aligned with our warehouse caveats (such as ~£516k in unrecognised/unconfirmed order value).
+- **What I changed/retained:** I retained the semantic-layer + structured-request architecture, ruling out fine-tuning, and the core governance and evaluation structure, while removing the `"Status: Draft for review"` label, adding my name (`Robin Dublon`) and date (`2026-12-07`), approving removal of internal trial references like `"Part 1"` during proofreading, fixing header formatting for GitHub, and logging Claude's self-corrections as AI catches rather than my own.
 
 ### Part 3: AI Reflections
-1. **Rejected AI-written reflection text.** Claude first put draft reflection wording straight into this file. I had it removed, and asked for drafts to be shown in the chat only, so that everything here is text I've reviewed or written. I rewrote "One Thing That Surprised Me" in my own words.
-2. **Overrode the AI's time estimates.** Claude reconstructed times from git timestamps, which missed both my setup on earlier days and the time spent writing the detailed Part 1 prompt. I replaced them with my own estimates, which show that block 1 overran. I would rather report that than understate it.
-3. **Extended the log.** I asked for every prompt to be quoted in full rather than summarised, so a reviewer can see exactly what I asked for at each step.
+- **AI Proposed:** Draft reflection wording and time estimates reconstructed from git timestamps, initially written directly into the submission file and summarised across prompts.
+- **What I checked:** I reviewed how reflection drafts were placed in the file, checked git timestamps against actual effort (which missed earlier setup and time spent writing the detailed Part 1 prompt), and reviewed how prompts and session steps were logged.
+- **What I changed/retained:** I rejected unreviewed AI-written reflection text in the submission file, asked for drafts to be shown in chat first, rewrote *"One Thing That Surprised Me"* in my own words, replaced the timestamp-derived estimates with my own candid time breakdown (acknowledging that Block 1 overran), and required prompts to be quoted in full rather than summarised.
 
 ## What I Would Do Differently With More Time
 
