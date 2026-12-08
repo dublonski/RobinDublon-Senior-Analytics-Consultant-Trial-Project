@@ -101,24 +101,24 @@ dbt build    # runs models and tests
 
 ### Part 1: Analytics engineering build
 
-- [ ] At least three staging models that clean and type-cast the raw tables
-- [ ] At least two intermediate or mart models producing the metrics above in a BI-ready form
-- [ ] Tests for not-null and uniqueness, plus at least one custom data quality assertion
-- [ ] `schema.yml` descriptions for every model and its key columns
+- [X] At least three staging models that clean and type-cast the raw tables
+- [X] At least two intermediate or mart models producing the metrics above in a BI-ready form
+- [X] Tests for not-null and uniqueness, plus at least one custom data quality assertion
+- [X] `schema.yml` descriptions for every model and its key columns
 
 ### Part 2: Responsible AI advisory (800 to 1,200 words)
 
-- [ ] Architecture recommendation (RAG, fine-tuning, structured query generation, or a combination), including one approach ruled out and why
-- [ ] Data handling and governance: what can and cannot go to an LLM provider, redaction and anonymisation, and the client approval process
-- [ ] Evaluation approach: a minimal evaluation set, metrics (factuality, relevance, out-of-scope refusal rate) and post-deployment monitoring
-- [ ] Client-facing limitations summary addressed to the Head of Commercial
+- [X] Architecture recommendation (RAG, fine-tuning, structured query generation, or a combination), including one approach ruled out and why
+- [X] Data handling and governance: what can and cannot go to an LLM provider, redaction and anonymisation, and the client approval process
+- [X] Evaluation approach: a minimal evaluation set, metrics (factuality, relevance, out-of-scope refusal rate) and post-deployment monitoring
+- [X] Client-facing limitations summary addressed to the Head of Commercial
 
 ### Part 3: AI workflow reflection (`SUBMISSION.md`)
 
-- [ ] AI tools used and what each was used for
-- [ ] What AI generated vs what was changed (at least two specific instances per part)
-- [ ] What I would do differently with more time
-- [ ] One thing that surprised me
+- [X] AI tools used and what each was used for
+- [X] What AI generated vs what was changed (at least two specific instances per part)
+- [X] What I would do differently with more time
+- [X] One thing that surprised me
 
 ---
 
